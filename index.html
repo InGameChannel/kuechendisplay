@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https://laax.roundshot.com https://*.roundshot.com https://www.themealdb.com; connect-src https://transport.opendata.ch https://api.open-meteo.com https://www.themealdb.com; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Küche">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#111214">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="stylesheet" href="css/app.css">
+<title>Küchendisplay</title>
+</head>
+<body>
+<header id="kopf">
+  <div id="uhr"><span id="uhr-zeit">--:--</span><span id="uhr-datum"></span></div>
+  <div id="kopf-info">
+    <button id="info-bus" class="chip" type="button" data-tab="bus"></button>
+    <button id="info-wetter" class="chip" type="button" data-tab="wetter"></button>
+    <button id="info-timer" class="chip chip-timer versteckt" type="button" data-tab="timer"></button>
+  </div>
+  <button id="neu-laden" class="rund" type="button" aria-label="Neu laden">⟳</button>
+</header>
+
+<main id="inhalt">
+  <section id="ansicht-rezepte" class="ansicht"></section>
+  <section id="ansicht-bus" class="ansicht"></section>
+  <section id="ansicht-wetter" class="ansicht"></section>
+  <section id="ansicht-webcam" class="ansicht"></section>
+  <section id="ansicht-timer" class="ansicht"></section>
+</main>
+
+<nav id="leiste">
+  <button type="button" data-tab="rezepte"><span class="sym">🍲</span><span>Rezepte</span></button>
+  <button type="button" data-tab="bus"><span class="sym">🚌</span><span>Bus</span></button>
+  <button type="button" data-tab="wetter"><span class="sym">⛅️</span><span>Wetter</span></button>
+  <button type="button" data-tab="webcam"><span class="sym">📷</span><span>Webcam</span></button>
+  <button type="button" data-tab="timer"><span class="sym">⏱</span><span>Timer</span></button>
+</nav>
+
+<div id="ebene" class="versteckt"></div>
+<div id="alarm" class="versteckt">
+  <div class="alarm-box">
+    <div class="alarm-sym">⏰</div>
+    <div id="alarm-text">Timer abgelaufen</div>
+    <button id="alarm-stopp" type="button">Stopp</button>
+  </div>
+</div>
+
+<script src="js/daten.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+/* Küchendisplay – für Safari 12 (iPad Air 1) geschrieben:
+   kein flex-gap, keine modernen Selektoren, wenig Schatten/Effekte. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+  background: #111214; color: #f2f2f4;
+  font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 18px; overflow: hidden;
+  -webkit-user-select: none; user-select: none; -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+input { font: inherit; -webkit-user-select: text; user-select: text; }
+.versteckt { display: none !important; }
+
+/* Kopfzeile */
+#kopf {
+  -webkit-flex: 0 0 auto; flex: 0 0 auto; height: 60px;
+  display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  padding: 0 14px; background: #18191c; border-bottom: 1px solid #26272b;
+}
+#uhr { display: -webkit-flex; display: flex; -webkit-align-items: baseline; align-items: baseline; }
+#uhr-zeit { font-size: 30px; font-weight: 600; letter-spacing: 0.5px; }
+#uhr-datum { margin-left: 10px; color: #9a9ba3; font-size: 16px; }
+#kopf-info {
+  -webkit-flex: 1 1 auto; flex: 1 1 auto; display: -webkit-flex; display: flex;
+  -webkit-justify-content: flex-end; justify-content: flex-end; overflow: hidden; white-space: nowrap;
+}
+.chip {
+  margin-left: 8px; padding: 7px 12px; border-radius: 18px; background: #24262b;
+  font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 330px;
+}
+.chip:empty { display: none; }
+.chip-timer { background: #6a3d00; color: #ffd08a; }
+.rund { margin-left: 10px; width: 42px; height: 42px; border-radius: 21px; background: #24262b; font-size: 22px; }
+
+/* Inhalt */
+#inhalt { -webkit-flex: 1 1 auto; flex: 1 1 auto; position: relative; overflow: hidden; }
+.ansicht {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: none;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 16px 18px 24px;
+}
+.ansicht.aktiv { display: block; }
+
+/* Leiste unten */
+#leiste {
+  -webkit-flex: 0 0 auto; flex: 0 0 auto; height: 76px; display: -webkit-flex; display: flex;
+  background: #18191c; border-top: 1px solid #26272b;
+}
+#leiste button {
+  -webkit-flex: 1 1 0; flex: 1 1 0; display: -webkit-flex; display: flex;
+  -webkit-flex-direction: column; flex-direction: column;
+  -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+  color: #8e8f97; font-size: 14px;
+}
+#leiste .sym { font-size: 28px; line-height: 34px; }
+#leiste button.aktiv { color: #fff; background: #23252a; }
+#leiste button.aktiv span:last-child { color: #4fa3ff; font-weight: 600; }
+
+/* Allgemeine Bausteine */
+h1 { font-size: 28px; margin: 4px 0 14px; }
+h2 { font-size: 22px; margin: 22px 0 10px; }
+.leise { color: #9a9ba3; font-size: 15px; }
+.karte { background: #1d1f23; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.knopf {
+  display: inline-block; padding: 12px 18px; border-radius: 12px; background: #2a2d33;
+  font-size: 17px; margin: 0 8px 8px 0;
+}
+.knopf.primaer { background: #2f6fd6; color: #fff; }
+.knopf.gefahr { background: #4a2326; color: #ffb3b3; }
+.zeile { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.wachsen { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+.fehler { background: #3a2224; color: #ffc4c4; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+
+/* Umschalter (Segmente) */
+.segmente { display: -webkit-flex; display: flex; background: #1d1f23; border-radius: 12px; padding: 4px; margin-bottom: 16px; }
+.segmente button { -webkit-flex: 1 1 0; flex: 1 1 0; padding: 11px 6px; border-radius: 9px; font-size: 17px; color: #b8b9c0; }
+.segmente button.aktiv { background: #33363d; color: #fff; font-weight: 600; }
+
+/* Rezepte */
+.raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); grid-gap: 12px; }
+.rezept-karte { background: #1d1f23; border-radius: 14px; padding: 14px 16px; text-align: left; display: block; width: 100%; }
+.rezept-karte .titel { font-size: 20px; font-weight: 600; margin-bottom: 6px; line-height: 1.25; }
+.rezept-karte .slot { color: #4fa3ff; font-size: 13px; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 4px; }
+.etiketten { margin-top: 6px; }
+.etikett { display: inline-block; font-size: 13px; padding: 3px 8px; border-radius: 8px; background: #2a2d33; color: #c9cad0; margin: 0 6px 6px 0; }
+.etikett.gruen { background: #1f3a26; color: #a6e3b4; }
+.preise { display: -webkit-flex; display: flex; margin-top: 8px; }
+.preis { -webkit-flex: 1 1 0; flex: 1 1 0; border-radius: 10px; padding: 7px 10px; margin-right: 8px; font-size: 15px; }
+.preis:last-child { margin-right: 0; }
+.preis b { display: block; font-size: 19px; }
+.preis.coop { background: #3a1f1a; color: #ffc2b0; }
+.preis.lidl { background: #1a2a42; color: #b5d2ff; }
+.filter { margin-bottom: 12px; white-space: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.filter button { display: inline-block; padding: 8px 14px; border-radius: 18px; background: #24262b; margin-right: 8px; font-size: 16px; }
+.filter button.aktiv { background: #2f6fd6; color: #fff; }
+.suchfeld {
+  width: 100%; padding: 13px 16px; border-radius: 12px; border: 1px solid #33363d;
+  background: #1d1f23; color: #fff; font-size: 19px; margin-bottom: 12px; -webkit-appearance: none;
+}
+.online-bild { width: 100%; height: 150px; object-fit: cover; border-radius: 10px; margin-bottom: 8px; background: #2a2d33; }
+
+/* Detail-Ebene */
+#ebene {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 20; background: #111214;
+  overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 22px 40px;
+}
+.ebene-kopf {
+  position: -webkit-sticky; position: sticky; top: 0; background: #111214; z-index: 2;
+  display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 12px 0;
+  border-bottom: 1px solid #26272b; margin-bottom: 14px;
+}
+.ebene-kopf h1 { margin: 0 0 0 12px; font-size: 24px; -webkit-flex: 1 1 auto; flex: 1 1 auto; }
+.zurueck { padding: 10px 16px; border-radius: 12px; background: #2a2d33; font-size: 17px; }
+.spalten { display: -webkit-flex; display: flex; -webkit-align-items: flex-start; align-items: flex-start; }
+.spalte-l { -webkit-flex: 0 0 40%; flex: 0 0 40%; margin-right: 20px; }
+.spalte-r { -webkit-flex: 1 1 auto; flex: 1 1 auto; min-width: 0; }
+@media (max-width: 820px) {
+  .spalten { display: block; }
+  .spalte-l { margin-right: 0; }
+}
+.zutaten { list-style: none; padding: 0; margin: 0; }
+.zutaten li { padding: 9px 0; border-bottom: 1px solid #26272b; display: -webkit-flex; display: flex; }
+.zutaten .menge { -webkit-flex: 0 0 96px; flex: 0 0 96px; color: #ffcf7a; font-weight: 600; }
+.schritte { padding-left: 0; list-style: none; margin: 0; counter-reset: schritt; }
+.schritte li { position: relative; padding: 12px 0 12px 46px; border-bottom: 1px solid #26272b; line-height: 1.45; font-size: 19px; }
+.schritte li:before {
+  counter-increment: schritt; content: counter(schritt); position: absolute; left: 0; top: 11px;
+  width: 32px; height: 32px; line-height: 32px; text-align: center; border-radius: 16px; background: #2f6fd6; font-size: 16px; font-weight: 600;
+}
+.schritt-timer { display: inline-block; margin-left: 8px; padding: 3px 10px; border-radius: 10px; background: #6a3d00; color: #ffd08a; font-size: 15px; }
+.portionen { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 4px 0 12px; }
+.portionen button { width: 44px; height: 44px; border-radius: 22px; background: #2a2d33; font-size: 24px; }
+.portionen span { min-width: 120px; text-align: center; font-size: 18px; }
+.preistabelle { width: 100%; border-collapse: collapse; font-size: 16px; margin-bottom: 6px; }
+.preistabelle td, .preistabelle th { padding: 7px 4px; text-align: right; border-bottom: 1px solid #26272b; }
+.preistabelle th { color: #9a9ba3; font-weight: normal; }
+.preistabelle td:first-child, .preistabelle th:first-child { text-align: left; }
+
+/* Einkaufsliste */
+.liste-gruppe { margin-bottom: 14px; }
+.liste-gruppe h3 { font-size: 15px; color: #9a9ba3; text-transform: uppercase; letter-spacing: 0.6px; margin: 14px 0 6px; }
+.liste-eintrag { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; width: 100%; text-align: left; padding: 11px 4px; border-bottom: 1px solid #26272b; }
+.haken { -webkit-flex: 0 0 30px; flex: 0 0 30px; width: 30px; height: 30px; border-radius: 15px; border: 2px solid #4b4e56; margin-right: 12px; text-align: center; line-height: 26px; font-size: 18px; }
+.liste-eintrag.erledigt { color: #6b6d75; text-decoration: line-through; }
+.liste-eintrag.erledigt .haken { background: #2e7d4a; border-color: #2e7d4a; color: #fff; }
+.teilen-text { width: 100%; height: 260px; background: #1d1f23; color: #fff; border: 1px solid #33363d; border-radius: 12px; padding: 12px; font-size: 16px; -webkit-user-select: text; user-select: text; }
+
+/* Bus */
+.abfahrt { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 12px 6px; border-bottom: 1px solid #26272b; }
+.abfahrt .zeit { -webkit-flex: 0 0 82px; flex: 0 0 82px; font-size: 24px; font-weight: 600; }
+.abfahrt .linie { -webkit-flex: 0 0 auto; flex: 0 0 auto; min-width: 58px; text-align: center; padding: 5px 8px; border-radius: 8px; background: #f2c200; color: #111; font-weight: 700; margin-right: 14px; font-size: 18px; }
+.abfahrt .ziel { -webkit-flex: 1 1 auto; flex: 1 1 auto; font-size: 20px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abfahrt .ziel small { display: block; color: #9a9ba3; font-size: 14px; }
+.abfahrt .bald { -webkit-flex: 0 0 auto; flex: 0 0 auto; font-size: 20px; font-weight: 600; margin-left: 10px; min-width: 76px; text-align: right; }
+.abfahrt .verspaetung { color: #ff7b7b; font-size: 16px; margin-left: 6px; font-weight: 600; }
+.abfahrt.weg { opacity: 0.45; }
+
+/* Wetter */
+.wetter-jetzt { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.wetter-sym { font-size: 84px; line-height: 1; margin-right: 18px; }
+.wetter-temp { font-size: 72px; font-weight: 300; line-height: 1; }
+.werte { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); grid-gap: 10px; margin-top: 14px; }
+.wert { background: #24262b; border-radius: 12px; padding: 10px 12px; }
+.wert small { display: block; color: #9a9ba3; font-size: 14px; }
+.wert b { font-size: 20px; }
+.stunden { white-space: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; }
+.stunde { display: inline-block; vertical-align: top; width: 74px; text-align: center; background: #1d1f23; border-radius: 12px; padding: 10px 4px; margin-right: 8px; }
+.stunde .s { font-size: 30px; display: block; margin: 4px 0; }
+.tag { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 4px; border-bottom: 1px solid #26272b; font-size: 19px; }
+.tag .name { -webkit-flex: 0 0 120px; flex: 0 0 120px; }
+.tag .s { -webkit-flex: 0 0 50px; flex: 0 0 50px; font-size: 28px; }
+.tag .mm { -webkit-flex: 1 1 auto; flex: 1 1 auto; color: #9a9ba3; font-size: 16px; }
+.tag .t { -webkit-flex: 0 0 auto; flex: 0 0 auto; }
+.tag .t .min { color: #7fb6ff; margin-right: 10px; }
+
+/* Webcam */
+#ansicht-webcam.aktiv { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; overflow: hidden; }
+.cam-auswahl { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-bottom: 10px; }
+.cam-rahmen {
+  -webkit-flex: 1 1 auto; flex: 1 1 auto; position: relative; overflow-x: auto; overflow-y: hidden;
+  -webkit-overflow-scrolling: touch; background: #000; border-radius: 12px; min-height: 200px;
+}
+.cam-rahmen img { height: 100%; width: auto; max-width: none; display: block; }
+.cam-fuss { -webkit-flex: 0 0 auto; flex: 0 0 auto; margin-top: 8px; }
+
+/* Timer */
+.vorwahl { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-gap: 10px; margin-bottom: 14px; }
+.vorwahl button { background: #24262b; border-radius: 14px; padding: 16px 4px; font-size: 22px; font-weight: 600; }
+.vorwahl button small { display: block; font-size: 13px; color: #9a9ba3; font-weight: normal; }
+.eigener { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.eigener input { width: 220px; padding: 12px 14px; border-radius: 12px; border: 1px solid #33363d; background: #1d1f23; color: #fff; margin: 0 12px 8px 0; -webkit-appearance: none; }
+.stepper { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin: 0 12px 8px 0; }
+.stepper button { width: 48px; height: 48px; border-radius: 24px; background: #2a2d33; font-size: 22px; }
+.stepper span { min-width: 92px; text-align: center; font-size: 24px; font-weight: 600; }
+.lauf { background: #1d1f23; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+.lauf .rest { font-size: 46px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.lauf .balken { height: 8px; background: #2a2d33; border-radius: 4px; margin: 8px 0 10px; overflow: hidden; }
+.lauf .balken div { height: 100%; background: #ffb340; border-radius: 4px; width: 0; }
+.lauf.fertig { background: #4a2a00; }
+
+/* Alarm */
+#alarm { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 50; background: rgba(120, 40, 0, 0.92); display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+#alarm.blink { background: rgba(200, 80, 0, 0.95); }
+.alarm-box { text-align: center; }
+.alarm-sym { font-size: 110px; }
+#alarm-text { font-size: 36px; font-weight: 600; margin: 10px 0 30px; }
+#alarm-stopp { font-size: 30px; padding: 20px 70px; border-radius: 40px; background: #fff; color: #7a2b00; font-weight: 700; }
