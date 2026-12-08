@@ -8,6 +8,7 @@
   /* ---------- Einstellungen ---------- */
   var BUS_STATION_ID = '8509786'; // Laax GR, posta (SBB-Didok)
   var BUS_STATION_NAME = 'Laax GR, posta';
+  var TALSTATION = /Bergbahnen/; // Haltestelle «Laax GR, Bergbahnen» = Talstation Laax Murschetg
   var WETTER = { name: 'Crap Sogn Gion', hoehe: 2228, lat: 46.8395, lon: 9.2245 };
   var WEBCAMS = [
     { id: 44, name: 'Crap Sogn Gion Park', start: 0.12, archiv: 'https://storage4.roundshot.com/53a99501edd533.09911744/' },
@@ -111,13 +112,52 @@
     return { name: z[0], einheit: z[1], preis: z[2], abteilung: z[3], vorrat: !!z[4] };
   }
 
-  function kosten(r, laden, portionen) {
-    var f = LAEDEN[laden].faktor, summe = 0;
+  /* Preise: Einkauf = ganze Packungen (ohne Vorrat wie Öl, Gewürze, Mehl),
+     Verbrauch = anteilig, was im Rezept tatsächlich gebraucht wird. */
+  function packPreis(key, laden) {
+    var z = zutatInfo(key), p = PACKUNGEN[key];
+    if (!p) return 0;
+    var f = LAEDEN[laden].faktor[z.abteilung] || 1;
+    return Math.max(0.05, Math.round(z.preis * p[0] * f * 20) / 20);
+  }
+  function anzahlPackungen(key, menge) {
+    var p = PACKUNGEN[key];
+    // 3 % Toleranz: 800 g aus 3 Dosen à 265 g reicht in der Küche
+    return p ? Math.max(1, Math.ceil(menge / p[0] - 0.03)) : 0;
+  }
+  // Menge in der Grundeinheit der Zutat (EL/TL-Angaben bei g-Zutaten umrechnen)
+  function grundMenge(key, menge, notiz) {
+    var z = zutatInfo(key);
+    if ((notiz === 'EL' || notiz === 'TL') && z.einheit !== notiz) return menge * (notiz === 'EL' ? 12 : 4);
+    return menge;
+  }
+  function bedarf(r, portionen) {
+    var b = {};
     r.i.forEach(function (x) {
-      var z = zutatInfo(x[1]);
-      summe += x[0] * z.preis * (f[z.abteilung] || 1);
+      if (x[1] === 'salz_pfeffer') return;
+      b[x[1]] = (b[x[1]] || 0) + grundMenge(x[1], x[0], x[2]) * portionen / 4;
     });
-    return summe * (portionen || 4) / 4;
+    return b;
+  }
+  function einkaufFuerBedarf(b, laden) {
+    var summe = 0;
+    for (var k in b) {
+      if (!b.hasOwnProperty(k) || zutatInfo(k).vorrat) continue;
+      summe += anzahlPackungen(k, b[k]) * packPreis(k, laden);
+    }
+    return summe;
+  }
+  function verbrauchFuerBedarf(b, laden) {
+    var summe = 0;
+    for (var k in b) {
+      if (!b.hasOwnProperty(k) || !PACKUNGEN[k]) continue;
+      summe += b[k] / PACKUNGEN[k][0] * packPreis(k, laden);
+    }
+    return summe;
+  }
+  function preis(r, laden, portionen) {
+    var b = bedarf(r, portionen || 4);
+    return { einkauf: einkaufFuerBedarf(b, laden), verbrauch: verbrauchFuerBedarf(b, laden) };
   }
   function gemueseProPortion(r) {
     var g = 0;
@@ -157,7 +197,7 @@
       var menge = x[0] * portionen / 4;
       var mengeT = x[1] === 'salz_pfeffer' ? '' : mengeText(menge, z.einheit, notiz);
       var zusatz = notiz && !/^(EL|TL)$/.test(notiz) ? ' (' + notiz + ')' : '';
-      return { key: x[1], menge: menge, einheit: (notiz === 'EL' || notiz === 'TL') ? notiz : z.einheit, mengeText: mengeT, name: z.name + zusatz, abteilung: z.abteilung, vorrat: z.vorrat };
+      return { key: x[1], menge: menge, grund: grundMenge(x[1], menge, notiz), einheit: (notiz === 'EL' || notiz === 'TL') ? notiz : z.einheit, mengeText: mengeT, name: z.name + zusatz, abteilung: z.abteilung, vorrat: z.vorrat };
     });
   }
 
@@ -181,7 +221,7 @@
       if (ohneDoppelt.length) kandidaten = ohneDoppelt;
       if (!kandidaten.length) return;
       // Günstige Rezepte werden bevorzugt
-      var gewichte = kandidaten.map(function (r) { var p = kosten(r, 'lidl', 4) / 4; return 1 / Math.pow(Math.max(p, 1), 2); });
+      var gewichte = kandidaten.map(function (r) { var p = preis(r, 'lidl', 4).einkauf / 4; return 1 / Math.pow(Math.max(p, 1), 2); });
       var summe = gewichte.reduce(function (a, b) { return a + b; }, 0);
       var ziel = rnd() * summe, wahl = kandidaten[kandidaten.length - 1];
       for (var i = 0; i < kandidaten.length; i++) { ziel -= gewichte[i]; if (ziel <= 0) { wahl = kandidaten[i]; break; } }
@@ -203,9 +243,10 @@
       for (var i = 0; i < liste.length; i++) if (liste[i].schl === schl && !liste[i].erledigt) { vorhanden = liste[i]; break; }
       if (vorhanden) {
         vorhanden.menge += z.menge;
+        vorhanden.grund = (vorhanden.grund || 0) + z.grund;
         if (vorhanden.rezepte.indexOf(r.n) < 0) vorhanden.rezepte.push(r.n);
       } else {
-        liste.push({ schl: schl, key: z.key, name: zutatInfo(z.key).name, einheit: z.einheit, menge: z.menge, abteilung: z.abteilung, vorrat: z.vorrat, erledigt: false, rezepte: [r.n] });
+        liste.push({ schl: schl, key: z.key, name: zutatInfo(z.key).name, einheit: z.einheit, menge: z.menge, grund: z.grund, abteilung: z.abteilung, vorrat: z.vorrat, erledigt: false, rezepte: [r.n] });
       }
     });
     listeSpeichern();
@@ -220,6 +261,12 @@
     if (e.frei !== undefined) return e.frei;
     return mengeText(e.menge, e.einheit);
   }
+  function eintragGrund(e) { return e.grund !== undefined ? e.grund : e.menge; }
+  // "1× Beutel 1 kg" – was man im Laden tatsächlich kauft
+  function kaufText(e) {
+    if (!e.key || !PACKUNGEN[e.key] || e.vorrat) return '';
+    return anzahlPackungen(e.key, eintragGrund(e)) + '× ' + PACKUNGEN[e.key][1];
+  }
   function listenText(eintraege, titel) {
     var gruppen = {}, reihenfolge = [];
     eintraege.forEach(function (e) {
@@ -231,18 +278,17 @@
     var t = titel + '\n';
     reihenfolge.forEach(function (g) {
       t += '\n' + g + '\n';
-      gruppen[g].forEach(function (e) { var m = eintragMenge(e); t += '• ' + (m ? m + ' ' : '') + e.name + '\n'; });
+      gruppen[g].forEach(function (e) {
+        var m = eintragMenge(e), k = kaufText(e);
+        t += '• ' + (k ? k + ' ' + e.name + ' (brauchst ' + m + ')' : (m ? m + ' ' : '') + e.name) + '\n';
+      });
     });
     return t;
   }
   function listeKosten(eintraege, laden) {
-    var f = LAEDEN[laden].faktor, s = 0;
-    eintraege.forEach(function (e) {
-      if (!e.key || e.vorrat) return;
-      var z = zutatInfo(e.key);
-      if (e.einheit === z.einheit) s += e.menge * z.preis * (f[z.abteilung] || 1);
-    });
-    return s;
+    var b = {};
+    eintraege.forEach(function (e) { if (e.key) b[e.key] = (b[e.key] || 0) + eintragGrund(e); });
+    return einkaufFuerBedarf(b, laden);
   }
 
   // Teilen: iOS-Teilen-Menü (AirDrop, Nachrichten, …), sonst Text zum Kopieren
@@ -280,10 +326,10 @@
   var onlineErgebnisse = null, onlineStatus = '';
 
   function preisBoxen(r, portionen) {
-    var c = kosten(r, 'coop', portionen), l = kosten(r, 'lidl', portionen);
+    var c = preis(r, 'coop', portionen).einkauf, l = preis(r, 'lidl', portionen).einkauf;
     return el('div', { cls: 'preise' }, [
-      el('div', { cls: 'preis coop' }, [el('b', { text: chf(c / portionen) }), 'Coop · pro Portion']),
-      el('div', { cls: 'preis lidl' }, [el('b', { text: chf(l / portionen) }), 'Lidl · pro Portion'])
+      el('div', { cls: 'preis coop' }, [el('b', { text: chf(c) }), 'Coop · ' + chf(c / portionen).replace('CHF ', '') + '/Port.']),
+      el('div', { cls: 'preis lidl' }, [el('b', { text: chf(l) }), 'Lidl · ' + chf(l / portionen).replace('CHF ', '') + '/Port.'])
     ]);
   }
   function etiketten(r) {
@@ -328,15 +374,16 @@
     var vs = tagesVorschlaege(st.runde);
     v.appendChild(el('div', { cls: 'zeile' }, [
       el('div', { cls: 'wachsen' }, [el('h1', { text: '5 Vorschläge für heute' }),
-        el('div', { cls: 'leise', text: 'Ausgewogen gemischt und günstig im Einkauf · Preise geschätzt für 4 Portionen' })])
+        el('div', { cls: 'leise', text: 'Ausgewogen gemischt und günstig im Einkauf · Einkaufspreis für 4 Portionen in ganzen Packungen, ohne Vorrat (Öl, Gewürze, Mehl …)' })])
     ]));
     var raster = el('div', { cls: 'raster', style: 'margin-top:14px' });
     vs.forEach(function (x) { raster.appendChild(rezeptKarte(x.r, x.slot)); });
     v.appendChild(raster);
-    var sc = 0, sl = 0;
-    vs.forEach(function (x) { sc += kosten(x.r, 'coop', 4); sl += kosten(x.r, 'lidl', 4); });
+    var gesamt = {};
+    vs.forEach(function (x) { var b = bedarf(x.r, 4); for (var k in b) if (b.hasOwnProperty(k)) gesamt[k] = (gesamt[k] || 0) + b[k]; });
+    var sc = einkaufFuerBedarf(gesamt, 'coop'), sl = einkaufFuerBedarf(gesamt, 'lidl');
     v.appendChild(el('div', { cls: 'karte', style: 'margin-top:14px' }, [
-      el('div', { text: 'Alle 5 Rezepte zusammen (je 4 Portionen): ' }),
+      el('div', { text: 'Alle 5 Rezepte zusammen einkaufen (je 4 Portionen, angebrochene Packungen werden weiterverwendet):' }),
       el('div', { cls: 'preise' }, [
         el('div', { cls: 'preis coop' }, [el('b', { text: chf(sc) }), 'bei Coop']),
         el('div', { cls: 'preis lidl' }, [el('b', { text: chf(sl) }), 'bei Lidl'])
@@ -370,7 +417,7 @@
       var q = normal(suchText.trim());
       var treffer = REZEPTE.filter(function (r) {
         if (suchFilter === 'schnell' && r.z > 30) return false;
-        if (suchFilter === 'guenstig' && kosten(r, 'lidl', 4) / 4 > 2.5) return false;
+        if (suchFilter === 'guenstig' && preis(r, 'lidl', 4).einkauf / 4 > 3.5) return false;
         if (PROTEIN[suchFilter] && r.p !== suchFilter) return false;
         if (!q) return true;
         if (normal(r.n).indexOf(q) >= 0) return true;
@@ -451,23 +498,28 @@
         el('span', { text: portionen + (portionen === 1 ? ' Portion' : ' Portionen') }),
         el('button', { type: 'button', text: '+', on: { click: function () { if (portionen < 12) { portionen++; speichern('portionen', portionen); zeichnen(); } } } })
       ]));
-      var c = kosten(r, 'coop', portionen), l = kosten(r, 'lidl', portionen);
+      var pc = preis(r, 'coop', portionen), pl = preis(r, 'lidl', portionen);
       links.appendChild(el('table', { cls: 'preistabelle' }, [
         el('tr', null, [el('th', { text: 'Geschätzter Preis' }), el('th', { text: 'Coop' }), el('th', { text: 'Lidl' })]),
-        el('tr', null, [el('td', { text: 'Total' }), el('td', { text: chf(c) }), el('td', { text: chf(l) })]),
-        el('tr', null, [el('td', { text: 'Pro Portion' }), el('td', { text: chf(c / portionen) }), el('td', { text: chf(l / portionen) })])
+        el('tr', null, [el('td', { text: 'Einkauf (ganze Packungen)' }), el('td', null, [el('b', { text: chf(pc.einkauf) })]), el('td', null, [el('b', { text: chf(pl.einkauf) })])]),
+        el('tr', null, [el('td', { text: 'pro Portion' }), el('td', { text: chf(pc.einkauf / portionen) }), el('td', { text: chf(pl.einkauf / portionen) })]),
+        el('tr', null, [el('td', { text: 'davon verbraucht' }), el('td', { text: chf(pc.verbrauch) }), el('td', { text: chf(pl.verbrauch) })])
       ]));
-      links.appendChild(el('div', { cls: 'leise', style: 'margin-bottom:12px', text: 'Schätzung anhand typischer Preise, keine offiziellen Coop-/Lidl-Daten.' }));
+      links.appendChild(el('div', { cls: 'leise', style: 'margin-bottom:12px', text: 'Einkauf = was an der Kasse bezahlt wird (Vorrat wie Öl, Gewürze und Mehl nicht eingerechnet). «Davon verbraucht» = Wert der Mengen im Rezept, der Rest bleibt für später. Geschätzte Preise, keine offiziellen Coop-/Lidl-Daten.' }));
       var ul = el('ul', { cls: 'zutaten' });
       var zeilen = zutatenZeilen(r, portionen);
-      zeilen.forEach(function (z) { ul.appendChild(el('li', null, [el('span', { cls: 'menge', text: z.mengeText }), el('span', { text: z.name })])); });
+      zeilen.forEach(function (z) {
+        var k = z.key !== 'salz_pfeffer' ? kaufText({ key: z.key, grund: z.grund, vorrat: z.vorrat }) : '';
+        ul.appendChild(el('li', null, [el('span', { cls: 'menge', text: z.mengeText }),
+          el('span', { cls: 'wachsen' }, [z.name, k ? el('div', { cls: 'leise', text: 'kaufen: ' + k }) : (z.vorrat ? el('div', { cls: 'leise', text: 'Vorrat' }) : null)])]));
+      });
       links.appendChild(el('h2', { text: 'Zutaten' }));
       links.appendChild(ul);
       links.appendChild(el('div', { style: 'margin-top:14px' }, [
         el('button', { cls: 'knopf primaer', type: 'button', text: '🛒 Auf die Einkaufsliste', on: { click: function () { zurListe(r, portionen); zeigeHinweis('Zur Einkaufsliste hinzugefügt'); } } }),
         el('button', { cls: 'knopf', type: 'button', text: '📤 Liste senden (AirDrop)', on: { click: function () {
-          var eintraege = zeilen.filter(function (z) { return z.key !== 'salz_pfeffer'; }).map(function (z) { return { name: zutatInfo(z.key).name, menge: z.menge, einheit: z.einheit, abteilung: z.abteilung, vorrat: z.vorrat, key: z.key }; });
-          teilen('Einkaufsliste', listenText(eintraege, 'Einkaufsliste: ' + r.n + ' (' + portionen + ' Portionen)\nCa. ' + chf(kosten(r, 'coop', portionen)) + ' (Coop) / ' + chf(kosten(r, 'lidl', portionen)) + ' (Lidl)'));
+          var eintraege = zeilen.filter(function (z) { return z.key !== 'salz_pfeffer'; }).map(function (z) { return { name: zutatInfo(z.key).name, menge: z.menge, grund: z.grund, einheit: z.einheit, abteilung: z.abteilung, vorrat: z.vorrat, key: z.key }; });
+          teilen('Einkaufsliste', listenText(eintraege, 'Einkaufsliste: ' + r.n + ' (' + portionen + ' Portionen)\nCa. ' + chf(preis(r, 'coop', portionen).einkauf) + ' (Coop) / ' + chf(preis(r, 'lidl', portionen).einkauf) + ' (Lidl)'));
         } } })
       ]));
       rechts.appendChild(el('h2', { text: 'Zubereitung', style: 'margin-top:4px' }));
@@ -532,10 +584,11 @@
     namen.forEach(function (g) {
       var box = el('div', { cls: 'liste-gruppe' }, [el('h3', { text: g })]);
       gruppen[g].forEach(function (e) {
-        var m = eintragMenge(e);
+        var m = eintragMenge(e), kt = kaufText(e);
         box.appendChild(el('button', { cls: 'liste-eintrag' + (e.erledigt ? ' erledigt' : ''), type: 'button', on: { click: function () { e.erledigt = !e.erledigt; listeSpeichern(); zeichneRezepte(); } } }, [
           el('span', { cls: 'haken', text: e.erledigt ? '✓' : '' }),
-          el('span', { cls: 'wachsen' }, [(m ? m + ' ' : '') + e.name, el('div', { cls: 'leise', text: e.rezepte.join(', ') })])
+          el('span', { cls: 'wachsen' }, [kt ? kt + ' ' + e.name : (m ? m + ' ' : '') + e.name,
+            el('div', { cls: 'leise', text: (kt ? 'brauchst ' + m + ' · ' : '') + e.rezepte.join(', ') })])
         ]));
       });
       v.appendChild(box);
@@ -551,11 +604,33 @@
         var prog = s.stop && s.stop.prognosis ? parseZeit(s.stop.prognosis.departure) : null;
         var delay = s.stop && typeof s.stop.delay === 'number' ? s.stop.delay : 0;
         var echt = prog || (plan && delay ? new Date(plan.getTime() + delay * 60000) : plan);
+        // Hält dieser Kurs bei der Talstation? Dann Ankunftszeit dort merken.
+        var tal = null;
+        (s.passList || []).forEach(function (h, i) {
+          if (!tal && i > 0 && h && h.station && TALSTATION.test(h.station.name || '')) {
+            tal = h.arrivalTimestamp ? new Date(h.arrivalTimestamp * 1000) : (parseZeit(h.arrival) || parseZeit(h.departure) || true);
+          }
+        });
         return { plan: plan, echt: echt || plan, delay: delay, linie: String(s.number || s.category || ''), kat: String(s.category || ''),
-          ziel: String(s.to || ''), gleis: s.stop && s.stop.platform ? String(s.stop.platform) : '', betreiber: String(s.operator || '') };
+          ziel: String(s.to || ''), tal: tal, gleis: s.stop && s.stop.platform ? String(s.stop.platform) : '', betreiber: String(s.operator || '') };
       }).filter(function (x) { return x.plan; });
       busFehler = ''; busStand = new Date();
     }).catch(function (e) { busFehler = 'Fahrplan gerade nicht erreichbar (' + e.message + ').'; });
+  }
+  var nurTal = false;
+  function busZeile(b, min) {
+    var talZeit = b.tal && b.tal !== true ? hhmm(b.tal) : '';
+    return el('div', { cls: 'abfahrt' + (min < 0 ? ' weg' : '') + (b.tal ? ' tal' : '') }, [
+      el('div', { cls: 'zeit' }, [hhmm(b.plan)]),
+      el('div', { cls: 'linie', text: (b.kat === 'B' ? '' : b.kat + ' ') + b.linie }),
+      el('div', { cls: 'ziel' }, [b.ziel,
+        b.tal ? el('small', { cls: 'tal-text', text: '🚡 hält bei der Talstation Laax Murschetg' + (talZeit ? ' · an ' + talZeit : '') })
+              : el('small', { text: (b.kat === 'B' ? 'Bus' : b.kat) + (b.betreiber ? ' · ' + b.betreiber : '') + (b.gleis ? ' · Kante ' + b.gleis : '') })]),
+      el('div', { cls: 'bald' }, [
+        min <= 0 ? 'jetzt' : (min < 60 ? min + "'" : hhmm(b.echt)),
+        b.delay > 0 ? el('span', { cls: 'verspaetung', text: '+' + b.delay }) : null
+      ])
+    ]);
   }
   function minutenBis(d) { return Math.round((d.getTime() - Date.now()) / 60000); }
   function zeichneBus() {
@@ -568,21 +643,24 @@
     ]));
     if (busFehler) v.appendChild(el('div', { cls: 'fehler', text: busFehler + (busDaten ? ' Angezeigt wird der letzte Stand.' : '') }));
     if (!busDaten) { v.appendChild(el('div', { cls: 'leise', text: 'Lade Abfahrten …' })); return; }
+    var kommend = busDaten.filter(function (b) { return minutenBis(b.echt) >= -1; });
+    var zurTal = kommend.filter(function (b) { return b.tal && minutenBis(b.echt) >= 0; });
+    // Priorisiert: die nächsten Busse zur Talstation zuoberst
+    if (zurTal.length) {
+      var top = el('div', { cls: 'karte tal-karte' }, [el('div', { cls: 'tal-titel', text: '🚡 Nächste Busse zur Talstation Laax Murschetg (Haltestelle Laax GR, Bergbahnen)' })]);
+      zurTal.slice(0, 3).forEach(function (b) { top.appendChild(busZeile(b, minutenBis(b.echt))); });
+      v.appendChild(top);
+    }
+    v.appendChild(el('div', { cls: 'filter' }, [
+      el('button', { type: 'button', cls: !nurTal ? 'aktiv' : '', text: 'Alle Abfahrten', on: { click: function () { nurTal = false; zeichneBus(); } } }),
+      el('button', { type: 'button', cls: nurTal ? 'aktiv' : '', text: '🚡 Nur zur Talstation', on: { click: function () { nurTal = true; zeichneBus(); } } })
+    ]));
     var liste2 = el('div', { cls: 'karte', style: 'padding:4px 12px' });
     var gezeigt = 0;
-    busDaten.forEach(function (b) {
-      var min = minutenBis(b.echt);
-      if (min < -1) return;
+    kommend.forEach(function (b) {
+      if (nurTal && !b.tal) return;
       gezeigt++;
-      liste2.appendChild(el('div', { cls: 'abfahrt' + (min < 0 ? ' weg' : '') }, [
-        el('div', { cls: 'zeit' }, [hhmm(b.plan)]),
-        el('div', { cls: 'linie', text: (b.kat === 'B' ? '' : b.kat + ' ') + b.linie }),
-        el('div', { cls: 'ziel' }, [b.ziel, el('small', { text: (b.kat === 'B' ? 'Bus' : b.kat) + (b.betreiber ? ' · ' + b.betreiber : '') + (b.gleis ? ' · Kante ' + b.gleis : '') })]),
-        el('div', { cls: 'bald' }, [
-          min <= 0 ? 'jetzt' : (min < 60 ? min + "'" : hhmm(b.echt)),
-          b.delay > 0 ? el('span', { cls: 'verspaetung', text: '+' + b.delay }) : null
-        ])
-      ]));
+      liste2.appendChild(busZeile(b, minutenBis(b.echt)));
     });
     if (!gezeigt) liste2.appendChild(el('div', { cls: 'leise', style: 'padding:12px 0', text: 'Keine Abfahrten in nächster Zeit.' }));
     v.appendChild(liste2);
@@ -590,8 +668,13 @@
   function busKurzinfo() {
     var b = $('info-bus');
     if (!busDaten) { b.textContent = ''; return; }
-    for (var i = 0; i < busDaten.length; i++) {
-      var min = minutenBis(busDaten[i].echt);
+    var reihe = busDaten.filter(function (x) { return x.tal; }).concat(busDaten.filter(function (x) { return !x.tal; }));
+    for (var i = 0; i < reihe.length; i++) {
+      var min = minutenBis(reihe[i].echt);
+      if (min >= 0 && reihe[i].tal) { b.textContent = '🚡 Talstation: ' + reihe[i].linie + ' ' + (min === 0 ? 'jetzt' : 'in ' + min + "'"); return; }
+    }
+    for (i = 0; i < busDaten.length; i++) {
+      min = minutenBis(busDaten[i].echt);
       if (min >= 0) { b.textContent = '🚌 ' + busDaten[i].linie + ' → ' + busDaten[i].ziel.split(',')[0] + ' ' + (min === 0 ? 'jetzt' : 'in ' + min + "'"); return; }
     }
     b.textContent = '';
@@ -874,7 +957,7 @@
   var hinweisEl = null, hinweisTimer = null;
   function zeigeHinweis(t) {
     if (!hinweisEl) {
-      hinweisEl = el('div', { style: 'position:fixed;left:50%;bottom:96px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#2e7d4a;color:#fff;padding:12px 20px;border-radius:14px;z-index:40;font-size:18px' });
+      hinweisEl = el('div', { style: 'position:fixed;left:50%;bottom:108px;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#2e7d4a;color:#fff;padding:12px 20px;border-radius:14px;z-index:40;font-size:18px' });
       document.body.appendChild(hinweisEl);
     }
     hinweisEl.textContent = t; hinweisEl.style.display = 'block';
@@ -902,6 +985,23 @@
     tabKnoepfe[t].addEventListener('click', function (e) { zeigeTab(e.currentTarget.getAttribute('data-tab')); });
   }
   $('neu-laden').addEventListener('click', function () { window.location.reload(); });
+
+  /* ---------- Einstellungen ---------- */
+  function darstellungAnwenden() { document.body.classList.toggle('einfach', !!laden('einfach', false)); }
+  darstellungAnwenden();
+  function zeigeEinstellungen() {
+    var inhalt = el('div', { cls: 'karte' });
+    function schalter(titel, text, an, aendern) {
+      return el('button', { type: 'button', cls: 'schalter' + (an ? ' an' : ''), on: { click: function () { aendern(); zeigeEinstellungen(); } } }, [
+        el('span', { cls: 'wachsen' }, [titel, el('div', { cls: 'leise', text: text })]), el('span', { cls: 'knebel' })
+      ]);
+    }
+    inhalt.appendChild(schalter('Glaseffekt mit Unschärfe', 'Schöner Liquid-Glass-Look. Falls es auf dem iPad ruckelt, ausschalten.', !laden('einfach', false),
+      function () { speichern('einfach', !laden('einfach', false)); darstellungAnwenden(); }));
+    oeffneEbene('Einstellungen', [inhalt,
+      el('div', { cls: 'leise', text: 'Alle Daten (Einkaufsliste, Timer, Einstellungen) bleiben nur auf diesem iPad gespeichert.' })]);
+  }
+  $('einstellungen').addEventListener('click', zeigeEinstellungen);
 
   /* ---------- Uhr & regelmässige Aktualisierung ---------- */
   function uhr() {
@@ -944,5 +1044,5 @@
   regelmaessig();
 
   // Für automatische Tests
-  window.__kd = { tagesVorschlaege: tagesVorschlaege, kosten: kosten, gemueseProPortion: gemueseProPortion, parseZeit: parseZeit };
+  window.__kd = { tagesVorschlaege: tagesVorschlaege, preis: preis, gemueseProPortion: gemueseProPortion, parseZeit: parseZeit };
 })();
