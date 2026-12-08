@@ -109,7 +109,27 @@ var ZUTATEN = {
   zimt: ['Zimt', 'TL', 0.06, 'Vorrat & Gewürze', true],
   muskat: ['Muskatnuss', 'TL', 0.06, 'Vorrat & Gewürze', true],
   salz_pfeffer: ['Salz & Pfeffer', 'TL', 0, 'Vorrat & Gewürze', true],
-  backpulver: ['Backpulver', 'TL', 0.1, 'Vorrat & Gewürze', true]
+  backpulver: ['Backpulver', 'TL', 0.1, 'Vorrat & Gewürze', true],
+  // Ergänzungen
+  rosenkohl: ['Rosenkohl', 'g', 0.006, 'Gemüse & Früchte'],
+  randen: ['Randen (gekocht)', 'g', 0.005, 'Gemüse & Früchte'],
+  fenchel: ['Fenchel', 'g', 0.005, 'Gemüse & Früchte'],
+  suesskartoffeln: ['Süsskartoffeln', 'g', 0.005, 'Gemüse & Früchte'],
+  wirz: ['Wirz', 'g', 0.004, 'Gemüse & Früchte'],
+  sauerkraut: ['Sauerkraut (gekocht)', 'g', 0.005, 'Kühlregal'],
+  wienerli: ['Wienerli', 'Stk', 0.7, 'Fleisch & Fisch'],
+  raclettekaese: ['Raclettekäse', 'g', 0.02, 'Milchprodukte & Eier'],
+  erdnussbutter: ['Erdnussbutter', 'EL', 0.25, 'Vorrat & Gewürze'],
+  cashew: ['Cashewkerne', 'g', 0.02, 'Vorrat & Teigwaren'],
+  crevetten_tk: ['Crevetten (TK, geschält)', 'g', 0.025, 'Tiefkühl'],
+  pouletgeschnetzeltes: ['Pouletgeschnetzeltes', 'g', 0.02, 'Fleisch & Fisch'],
+  pesto: ['Pesto (Glas)', 'EL', 0.35, 'Konserven'],
+  kapern: ['Kapern', 'TL', 0.1, 'Konserven', true],
+  oliven: ['Oliven', 'g', 0.015, 'Konserven'],
+  schnittlauch: ['Schnittlauch (Bund)', 'Stk', 1.5, 'Gemüse & Früchte'],
+  linsen_beluga: ['Beluga-Linsen', 'g', 0.006, 'Vorrat & Teigwaren'],
+  hirse: ['Hirse', 'g', 0.005, 'Vorrat & Teigwaren'],
+  quinoa: ['Quinoa', 'g', 0.009, 'Vorrat & Teigwaren']
 };
 
 /* Rezepte – Mengen für 4 Portionen.
@@ -301,4 +321,127 @@ var REZEPTE = [
   { id: 'birchermuesli', n: 'Birchermüesli (leichtes Znacht)', p: 'vegi', b: 'getreide', z: 15, k: 420,
     i: [[200, 'haferflocken'], [500, 'joghurt'], [300, 'milch'], [3, 'aepfel'], [2, 'bananen'], [1, 'zitrone'], [2, 'honig']],
     s: ['Haferflocken mit Milch mischen und 10 Minuten quellen lassen (oder über Nacht).', 'Äpfel mit Schale an der Bircherraffel reiben und mit Zitronensaft mischen.', 'Joghurt, Äpfel und Honig unterrühren.', 'Mit Bananenscheiben servieren.'] }
+  ,{ id: 'lachs-ofen-gemuese', n: 'Lachs aus dem Ofen mit Kartoffeln und Fenchel', p: 'fisch', b: 'kartoffel', z: 45, k: 610,
+    i: [[500, 'lachs_tk'], [900, 'kartoffeln'], [500, 'fenchel'], [1, 'zitrone'], [4, 'olivenoel'], [1, 'salz_pfeffer']],
+    s: ['Lachs auftauen. Ofen auf 200 °C vorheizen.', 'Kartoffeln vierteln, Fenchel in Streifen schneiden, mit 3 EL Olivenöl und Salz aufs Blech geben und 25 Minuten backen.', 'Lachs würzen, mit Zitronenscheiben aufs Gemüse legen und 15 Minuten mitbacken.', 'Mit restlichem Öl beträufeln.'] }
+  ,{ id: 'fisch-tacos', n: 'Fisch-Tacos mit Krautsalat', p: 'fisch', b: 'brot', z: 30, k: 560,
+    i: [[8, 'tortillas'], [500, 'fisch_tk'], [300, 'weisskohl'], [200, 'karotten'], [200, 'joghurt'], [1, 'zitrone'], [2, 'paprika'], [2, 'oel'], [1, 'salz_pfeffer']],
+    s: ['Fisch auftauen, in Stücke schneiden, mit Paprika würzen und im Öl 5 Minuten braten.', 'Kabis und Karotten fein raffeln, mit der Hälfte des Joghurts, Zitronensaft und Salz mischen.', 'Tortillas kurz erwärmen.', 'Mit Krautsalat, Fisch und restlichem Joghurt füllen.'] }
+  ,{ id: 'crevetten-knoblauch-pasta', n: 'Knoblauch-Crevetten-Spaghetti', p: 'fisch', b: 'pasta', z: 20, k: 590,
+    i: [[400, 'spaghetti'], [350, 'crevetten_tk'], [4, 'knoblauch'], [300, 'cherrytomaten'], [4, 'olivenoel'], [1, 'zitrone'], [1, 'petersilie'], [1, 'salz_pfeffer']],
+    s: ['Crevetten auftauen und trocken tupfen. Spaghetti kochen.', 'Knoblauch im Olivenöl andünsten, Crevetten 3 Minuten braten.', 'Halbierte Tomaten dazugeben und kurz mitbraten.', 'Mit Spaghetti, Zitronensaft und Petersilie mischen.'] }
+  ,{ id: 'thunfisch-reis-pfanne', n: 'Thunfisch-Reispfanne mit Gemüse', p: 'fisch', b: 'reis', z: 30, k: 540,
+    i: [[250, 'reis'], [300, 'thunfisch'], [400, 'gemuese_tk'], [1, 'zwiebeln'], [400, 'tomaten_dose'], [1, 'paprika'], [2, 'oel'], [1, 'salz_pfeffer']],
+    s: ['Reis kochen.', 'Zwiebel im Öl andünsten, Gemüse 6 Minuten mitbraten.', 'Tomaten und Paprika dazugeben, 5 Minuten köcheln.', 'Reis und abgetropften Thunfisch untermischen und erwärmen.'] }
+  ,{ id: 'fischsuppe', n: 'Einfache Fischsuppe mit Brot', p: 'fisch', b: 'brot', z: 35, k: 420,
+    i: [[500, 'fisch_tk'], [400, 'kartoffeln'], [200, 'fenchel'], [200, 'karotten'], [1, 'zwiebeln'], [2, 'knoblauch'], [400, 'tomaten_dose'], [3, 'bouillon'], [2, 'olivenoel'], [300, 'brot']],
+    s: ['Zwiebel, Knoblauch, Fenchel und Karotten im Olivenöl andünsten.', 'Kartoffeln würfeln, mit Tomaten und 1 Liter Bouillon dazugeben, 15 Minuten köcheln.', 'Fisch in Würfeln dazugeben und 6 Minuten gar ziehen lassen.', 'Abschmecken und mit Brot servieren.'] }
+  ,{ id: 'lachs-pasta-spinat', n: 'Lachs-Spinat-Pasta', p: 'fisch', b: 'pasta', z: 25, k: 650,
+    i: [[400, 'penne'], [300, 'lachs_tk'], [400, 'spinat_tk'], [150, 'rahm'], [1, 'knoblauch'], [1, 'zitrone'], [1, 'oel'], [1, 'salz_pfeffer']],
+    s: ['Lachs auftauen und würfeln. Penne kochen.', 'Knoblauch im Öl andünsten, Spinat dazugeben und auftauen lassen.', 'Rahm und Lachs dazugeben und 5 Minuten ziehen lassen.', 'Mit Zitronensaft abschmecken und mit der Pasta mischen.'] }
+  ,{ id: 'fisch-gemuese-curry-gruen', n: 'Fischstäbchen-Bowl mit Reis und Gurke', p: 'fisch', b: 'reis', z: 25, k: 560,
+    i: [[250, 'reis'], [16, 'fischstaebchen'], [1, 'gurke'], [300, 'karotten'], [200, 'mais'], [200, 'joghurt'], [2, 'sojasauce'], [1, 'zitrone']],
+    s: ['Reis kochen. Fischstäbchen nach Packungsangabe backen.', 'Gurke und Karotten in feine Streifen schneiden.', 'Joghurt mit Sojasauce und Zitronensaft verrühren.', 'Reis in Schalen verteilen, mit Gemüse, Mais, Fischstäbchen und Sauce anrichten.'] }
+  ,{ id: 'poulet-erdnuss', n: 'Poulet mit Erdnusssauce und Reis', p: 'gefluegel', b: 'reis', z: 30, k: 680,
+    i: [[250, 'reis'], [500, 'pouletgeschnetzeltes'], [400, 'broccoli'], [4, 'erdnussbutter'], [200, 'kokosmilch'], [3, 'sojasauce'], [1, 'honig'], [1, 'knoblauch'], [1, 'zitrone'], [1, 'oel']],
+    s: ['Reis kochen, Broccoli 5 Minuten dämpfen.', 'Poulet im Öl anbraten, Knoblauch kurz mitbraten.', 'Erdnussbutter, Kokosmilch, Sojasauce, Honig und Zitronensaft verrühren und dazugeben.', '3 Minuten köcheln, mit Reis und Broccoli servieren.'] }
+  ,{ id: 'poulet-rahm-champignons', n: 'Poulet-Geschnetzeltes mit Nudeln', p: 'gefluegel', b: 'pasta', z: 25, k: 640,
+    i: [[350, 'eiernudeln'], [500, 'pouletgeschnetzeltes'], [250, 'champignons'], [1, 'zwiebeln'], [200, 'rahm'], [1, 'bouillon'], [1, 'paprika'], [1, 'oel'], [1, 'salat', 'als Beilage']],
+    s: ['Nudeln kochen.', 'Poulet im Öl kurz anbraten und herausnehmen.', 'Zwiebel und Champignons andünsten, Rahm, 1 dl Bouillon und Paprika dazugeben.', 'Poulet wieder dazugeben und erwärmen. Mit Nudeln und Salat servieren.'] }
+  ,{ id: 'poulet-suesskartoffel-blech', n: 'Poulet und Süsskartoffeln vom Blech', p: 'gefluegel', b: 'kartoffel', z: 45, k: 620,
+    i: [[600, 'pouletschenkel', 'ohne Knochen'], [800, 'suesskartoffeln'], [2, 'peperoni'], [2, 'zwiebeln'], [3, 'oel'], [2, 'paprika'], [1, 'kreuzkuemmel'], [200, 'joghurt'], [1, 'salz_pfeffer']],
+    s: ['Ofen auf 220 °C vorheizen.', 'Süsskartoffeln, Peperoni und Zwiebeln in Stücke schneiden, Poulet halbieren.', 'Alles mit Öl und Gewürzen mischen und auf einem Blech 30 Minuten backen.', 'Mit Joghurt servieren.'] }
+  ,{ id: 'poulet-nudelsuppe', n: 'Poulet-Nudelsuppe', p: 'gefluegel', b: 'pasta', z: 40, k: 420,
+    i: [[400, 'pouletbrust'], [150, 'eiernudeln'], [250, 'karotten'], [150, 'sellerie'], [150, 'lauch'], [4, 'bouillon'], [1, 'petersilie']],
+    s: ['1.6 Liter Wasser mit Bouillon aufkochen, Poulet darin 15 Minuten ziehen lassen, herausnehmen.', 'Gemüse klein schneiden und 10 Minuten in der Brühe kochen.', 'Nudeln dazugeben und nach Packungsangabe garen.', 'Poulet zerzupfen, zurück in die Suppe geben, mit Petersilie servieren.'] }
+  ,{ id: 'poulet-quinoa-salat', n: 'Quinoa-Salat mit Poulet', p: 'gefluegel', b: 'getreide', z: 30, k: 560,
+    i: [[200, 'quinoa'], [400, 'pouletbrust'], [1, 'gurke'], [300, 'cherrytomaten'], [1, 'peperoni'], [100, 'feta'], [4, 'olivenoel'], [1, 'zitrone'], [1, 'salz_pfeffer']],
+    s: ['Quinoa nach Packungsangabe kochen und abkühlen lassen.', 'Poulet würzen und im Öl 6 Minuten pro Seite braten, in Streifen schneiden.', 'Gemüse würfeln, mit Quinoa, Olivenöl und Zitronensaft mischen.', 'Poulet und Feta darauf verteilen.'] }
+  ,{ id: 'poulet-wok-mie', n: 'Poulet-Wok mit Mie-Nudeln', p: 'gefluegel', b: 'pasta', z: 25, k: 600,
+    i: [[250, 'mienudeln'], [400, 'pouletgeschnetzeltes'], [500, 'gemuese_tk'], [2, 'knoblauch'], [20, 'ingwer'], [4, 'sojasauce'], [1, 'honig'], [2, 'oel']],
+    s: ['Nudeln kochen und abtropfen.', 'Poulet im Öl scharf anbraten, Knoblauch und Ingwer kurz mitbraten.', 'Gemüse dazugeben und 6 Minuten pfannenrühren.', 'Nudeln, Sojasauce und Honig dazugeben und gut mischen.'] }
+  ,{ id: 'poulet-tomaten-reis', n: 'Poulet-Tomaten-Reis aus einem Topf', p: 'gefluegel', b: 'reis', z: 35, k: 590,
+    i: [[300, 'reis'], [500, 'pouletschenkel', 'ohne Knochen'], [1, 'zwiebeln'], [2, 'knoblauch'], [2, 'peperoni'], [400, 'tomaten_dose'], [2, 'bouillon'], [2, 'paprika'], [2, 'oel']],
+    s: ['Poulet würfeln und im Öl anbraten.', 'Zwiebel, Knoblauch und Peperoni mitdünsten, Reis und Paprika kurz mitrösten.', 'Tomaten und 6 dl Bouillon dazugeben.', 'Zugedeckt 20 Minuten köcheln, bis der Reis weich ist.'] }
+  ,{ id: 'suesskartoffel-curry', n: 'Süsskartoffel-Linsen-Curry', p: 'vegan', b: 'reis', z: 35, k: 560,
+    i: [[200, 'reis'], [600, 'suesskartoffeln'], [150, 'linsen_rot'], [400, 'kokosmilch'], [400, 'tomaten_dose'], [200, 'spinat_tk'], [1, 'zwiebeln'], [2, 'curry'], [20, 'ingwer'], [1, 'oel']],
+    s: ['Reis kochen.', 'Zwiebel und Ingwer im Öl andünsten, Curry mitrösten.', 'Süsskartoffeln würfeln und mit Linsen, Kokosmilch, Tomaten und 3 dl Wasser 20 Minuten köcheln.', 'Spinat unterrühren und abschmecken.'] }
+  ,{ id: 'falafel-teller', n: 'Ofen-Falafel mit Couscous und Salat', p: 'vegan', b: 'getreide', z: 40, k: 560,
+    i: [[800, 'kichererbsen'], [1, 'zwiebeln'], [2, 'knoblauch'], [1, 'petersilie'], [2, 'kreuzkuemmel'], [3, 'mehl', 'EL'], [4, 'olivenoel'], [200, 'couscous'], [1, 'gurke'], [300, 'tomaten'], [1, 'zitrone']],
+    s: ['Ofen auf 200 °C vorheizen. Kichererbsen mit Zwiebel, Knoblauch, Petersilie, Kreuzkümmel, Mehl und Salz grob pürieren.', 'Kleine Bällchen formen, mit Olivenöl bestreichen und 25 Minuten backen.', 'Couscous mit 2.5 dl heissem Wasser übergiessen und quellen lassen.', 'Gurke und Tomaten würfeln, mit Zitrone und Öl anmachen und alles zusammen servieren.'] }
+  ,{ id: 'gemuese-chili-suesskartoffel', n: 'Süsskartoffel-Bohnen-Eintopf', p: 'vegan', b: 'huelsen', z: 35, k: 470,
+    i: [[600, 'suesskartoffeln'], [400, 'kidney'], [280, 'mais'], [1, 'peperoni'], [1, 'zwiebeln'], [800, 'tomaten_dose'], [2, 'paprika'], [1, 'kreuzkuemmel'], [2, 'oel'], [300, 'brot']],
+    s: ['Zwiebel und Peperoni im Öl andünsten, Gewürze mitrösten.', 'Süsskartoffeln würfeln und mit Tomaten und 2 dl Wasser 20 Minuten köcheln.', 'Bohnen und Mais dazugeben und erwärmen.', 'Mit Brot servieren.'] }
+  ,{ id: 'tofu-curry-kokos', n: 'Tofu-Kokos-Curry mit Gemüse', p: 'vegan', b: 'reis', z: 30, k: 580,
+    i: [[250, 'reis'], [400, 'tofu'], [400, 'kokosmilch'], [2, 'currypaste'], [500, 'gemuese_tk'], [1, 'zitrone'], [2, 'sojasauce'], [2, 'oel']],
+    s: ['Reis kochen. Tofu würfeln und im Öl goldbraun braten.', 'Currypaste kurz anrösten, Kokosmilch und Gemüse dazugeben.', '8 Minuten köcheln.', 'Tofu dazugeben, mit Sojasauce und Zitrone abschmecken.'] }
+  ,{ id: 'beluga-linsen-salat', n: 'Warmer Beluga-Linsen-Salat mit Randen', p: 'vegan', b: 'huelsen', z: 35, k: 450,
+    i: [[250, 'linsen_beluga'], [400, 'randen'], [200, 'karotten'], [1, 'zwiebeln'], [4, 'olivenoel'], [3, 'essig'], [1, 'senf'], [1, 'petersilie'], [300, 'brot']],
+    s: ['Linsen in Wasser 25 Minuten weich kochen und abtropfen.', 'Zwiebel und Karotten fein würfeln und kurz im Öl andünsten.', 'Randen würfeln, alles mit Essig, Senf und restlichem Öl mischen.', 'Mit Petersilie bestreuen und mit Brot servieren.'] }
+  ,{ id: 'hirse-gemuese-pfanne', n: 'Hirse-Gemüse-Pfanne mit Cashews', p: 'vegan', b: 'getreide', z: 30, k: 520,
+    i: [[250, 'hirse'], [300, 'zucchini'], [2, 'peperoni'], [200, 'karotten'], [1, 'zwiebeln'], [60, 'cashew'], [3, 'sojasauce'], [2, 'bouillon'], [2, 'oel']],
+    s: ['Hirse mit 6 dl Bouillon 15 Minuten köcheln und quellen lassen.', 'Cashews ohne Fett rösten.', 'Gemüse würfeln und im Öl 8 Minuten braten.', 'Hirse und Sojasauce untermischen, mit Cashews bestreuen.'] }
+  ,{ id: 'pasta-pesto-gemuese', n: 'Pasta mit Pesto und Ofengemüse', p: 'vegan', b: 'pasta', z: 30, k: 590,
+    i: [[400, 'penne'], [400, 'zucchini'], [300, 'cherrytomaten'], [1, 'peperoni'], [5, 'pesto', 'vegan, ohne Käse'], [2, 'olivenoel'], [1, 'salz_pfeffer']],
+    s: ['Ofen auf 220 °C vorheizen. Gemüse würfeln, mit Öl und Salz 20 Minuten backen.', 'Penne kochen.', 'Pasta mit Pesto mischen.', 'Ofengemüse unterheben.'] }
+  ,{ id: 'gemuese-reis-suppe', n: 'Asiatische Gemüse-Nudelsuppe', p: 'vegan', b: 'pasta', z: 25, k: 380,
+    i: [[200, 'mienudeln'], [300, 'tofu'], [400, 'gemuese_tk'], [1, 'fruehlingszwiebeln'], [20, 'ingwer'], [2, 'knoblauch'], [4, 'bouillon'], [4, 'sojasauce']],
+    s: ['1.5 Liter Wasser mit Bouillon, Ingwer und Knoblauch aufkochen.', 'Gemüse 5 Minuten darin kochen.', 'Nudeln und Tofuwürfel dazugeben und 4 Minuten ziehen lassen.', 'Mit Sojasauce und Frühlingszwiebeln abschmecken.'] }
+  ,{ id: 'raclette-pfanne', n: 'Raclette aus der Pfanne mit Gschwellti', p: 'vegi', b: 'kartoffel', z: 30, k: 650,
+    i: [[1200, 'kartoffeln'], [500, 'raclettekaese'], [1, 'gurke', 'oder Essiggurken'], [2, 'zwiebeln'], [1, 'paprika'], [1, 'salz_pfeffer']],
+    s: ['Kartoffeln in der Schale 20–25 Minuten kochen.', 'Zwiebeln in feine Ringe schneiden.', 'Käse portionenweise in einer beschichteten Pfanne schmelzen.', 'Über die Kartoffeln geben, mit Paprika und Pfeffer würzen, Gurke dazu servieren.'] }
+  ,{ id: 'kaesespaetzli-simple', n: 'Hörnli-Käse-Gratin mit Zwiebeln', p: 'vegi', b: 'pasta', z: 35, k: 700,
+    i: [[400, 'hoernli'], [150, 'reibkaese'], [200, 'milch'], [100, 'rahm'], [2, 'zwiebeln'], [20, 'butter'], [1, 'muskat'], [1, 'salat', 'als Beilage']],
+    s: ['Ofen auf 200 °C vorheizen. Hörnli kochen.', 'Zwiebeln in Ringen in Butter goldbraun braten.', 'Hörnli mit Milch, Rahm, Muskat und der Hälfte des Käses mischen, in eine Form geben.', 'Restlichen Käse darüberstreuen, 15 Minuten überbacken und mit Zwiebeln und Salat servieren.'] }
+  ,{ id: 'wirz-gratin', n: 'Wirz-Kartoffel-Gratin', p: 'vegi', b: 'kartoffel', z: 60, k: 520,
+    i: [[800, 'kartoffeln'], [500, 'wirz'], [300, 'milch'], [150, 'rahm'], [100, 'reibkaese'], [1, 'zwiebeln'], [1, 'muskat'], [1, 'salz_pfeffer']],
+    s: ['Ofen auf 200 °C vorheizen. Kartoffeln in Scheiben, Wirz in Streifen schneiden.', 'Wirz mit Zwiebel 5 Minuten andünsten.', 'Abwechselnd in eine Form schichten, Milch und Rahm würzen und darübergiessen.', 'Mit Käse bestreuen und 40 Minuten backen.'] }
+  ,{ id: 'rosenkohl-gnocchi', n: 'Gnocchi mit Rosenkohl an Rahmsauce', p: 'vegi', b: 'pasta', z: 25, k: 580,
+    i: [[1000, 'gnocchi'], [500, 'rosenkohl'], [1, 'zwiebeln'], [150, 'rahm'], [50, 'parmesan'], [2, 'oel'], [1, 'muskat'], [1, 'salz_pfeffer']],
+    s: ['Rosenkohl halbieren und 6 Minuten in Salzwasser kochen.', 'Gnocchi im Öl goldbraun braten, Rosenkohl und Zwiebel dazugeben.', 'Rahm angiessen, mit Muskat würzen.', 'Mit Parmesan bestreuen.'] }
+  ,{ id: 'gemuese-curry-eier', n: 'Eier-Curry mit Reis', p: 'vegi', b: 'reis', z: 30, k: 540,
+    i: [[250, 'reis'], [8, 'eier'], [400, 'tomaten_dose'], [200, 'kokosmilch'], [300, 'erbsen_tk'], [1, 'zwiebeln'], [2, 'curry'], [1, 'oel']],
+    s: ['Reis kochen. Eier 8 Minuten hart kochen und schälen.', 'Zwiebel im Öl andünsten, Curry mitrösten.', 'Tomaten, Kokosmilch und Erbsen dazugeben und 10 Minuten köcheln.', 'Eier halbieren, in die Sauce legen und mit Reis servieren.'] }
+  ,{ id: 'pilz-stroganoff', n: 'Champignon-Stroganoff mit Reis', p: 'vegi', b: 'reis', z: 30, k: 530,
+    i: [[250, 'reis'], [600, 'champignons'], [1, 'zwiebeln'], [1, 'peperoni'], [200, 'saurer_halbrahm'], [2, 'paprika'], [1, 'senf'], [1, 'bouillon'], [2, 'oel']],
+    s: ['Reis kochen.', 'Champignons in Scheiben schneiden und im Öl kräftig anbraten.', 'Zwiebel und Peperoni dazugeben, Paprika mitrösten, 1 dl Bouillon angiessen.', 'Sauerrahm und Senf einrühren, nicht mehr kochen.'] }
+  ,{ id: 'fenchel-orangen', n: 'Fenchel-Risotto mit Zitrone', p: 'vegi', b: 'reis', z: 35, k: 560,
+    i: [[320, 'risottoreis'], [500, 'fenchel'], [1, 'zwiebeln'], [3, 'bouillon'], [1, 'zitrone'], [60, 'parmesan'], [20, 'butter'], [2, 'olivenoel']],
+    s: ['1.2 Liter Bouillon aufkochen. Fenchel fein würfeln.', 'Zwiebel und Fenchel im Olivenöl andünsten, Reis glasig dünsten.', 'Nach und nach Bouillon dazugeben und 18 Minuten rühren.', 'Zitronenschale und -saft, Butter und Parmesan einrühren.'] }
+  ,{ id: 'gefuellte-peperoni', n: 'Gefüllte Peperoni mit Reis und Feta', p: 'vegi', b: 'reis', z: 50, k: 520,
+    i: [[4, 'peperoni'], [150, 'reis'], [150, 'feta'], [200, 'zucchini'], [1, 'zwiebeln'], [400, 'passata'], [1, 'oregano'], [2, 'olivenoel']],
+    s: ['Reis halbgar kochen (10 Minuten). Ofen auf 200 °C vorheizen.', 'Zucchetti und Zwiebel würfeln, andünsten, mit Reis und Feta mischen.', 'Peperoni halbieren, entkernen und füllen.', 'Passata mit Oregano in eine Form geben, Peperoni darauflegen und 30 Minuten backen.'] }
+  ,{ id: 'spinat-omelette-wrap', n: 'Spinat-Feta-Wähe', p: 'vegi', b: 'brot', z: 50, k: 540,
+    i: [[1, 'blaetterteig'], [500, 'spinat_tk'], [150, 'feta'], [3, 'eier'], [150, 'rahm'], [1, 'knoblauch'], [1, 'muskat'], [1, 'salat', 'als Beilage']],
+    s: ['Ofen auf 200 °C vorheizen. Spinat auftauen und gut ausdrücken.', 'Teig ins Blech legen und einstechen.', 'Spinat mit Knoblauch, Feta, Eiern, Rahm und Muskat mischen und auf dem Teig verteilen.', '35 Minuten backen und mit Salat servieren.'] }
+  ,{ id: 'randen-salat-ei', n: 'Randensalat mit Ei und Kartoffeln', p: 'vegi', b: 'kartoffel', z: 30, k: 450,
+    i: [[800, 'kartoffeln'], [500, 'randen'], [6, 'eier'], [1, 'zwiebeln'], [3, 'oel'], [3, 'essig'], [1, 'senf'], [1, 'schnittlauch']],
+    s: ['Kartoffeln kochen. Eier 9 Minuten kochen und schälen.', 'Randen und Kartoffeln würfeln, Zwiebel fein hacken.', 'Mit Öl, Essig und Senf anmachen.', 'Eier vierteln, darauf verteilen und mit Schnittlauch bestreuen.'] }
+  ,{ id: 'polenta-pilze', n: 'Cremige Polenta mit Rahmpilzen', p: 'vegi', b: 'getreide', z: 30, k: 580,
+    i: [[250, 'polenta'], [1000, 'milch', 'halb Wasser geht auch'], [500, 'champignons'], [1, 'zwiebeln'], [150, 'rahm'], [50, 'parmesan'], [1, 'petersilie'], [1, 'oel']],
+    s: ['Milch mit Salz aufkochen, Polenta einrühren und 10 Minuten unter Rühren quellen lassen.', 'Champignons und Zwiebel im Öl kräftig anbraten.', 'Rahm dazugeben und kurz einkochen.', 'Parmesan unter die Polenta ziehen, mit Pilzen und Petersilie servieren.'] }
+  ,{ id: 'kartoffel-tortilla', n: 'Spanische Kartoffel-Tortilla mit Salat', p: 'vegi', b: 'kartoffel', z: 40, k: 480,
+    i: [[800, 'kartoffeln'], [8, 'eier'], [2, 'zwiebeln'], [5, 'olivenoel'], [1, 'salat'], [1, 'essig'], [1, 'salz_pfeffer']],
+    s: ['Kartoffeln in dünne Scheiben schneiden und mit den Zwiebeln im Olivenöl 15 Minuten langsam garen.', 'Eier verquirlen, salzen und über die Kartoffeln giessen.', 'Bei kleiner Hitze 10 Minuten stocken lassen, mit einem Teller wenden und 5 Minuten fertig backen.', 'Mit Salat servieren.'] }
+  ,{ id: 'quark-pfannkuchen', n: 'Quarkpfannkuchen mit Apfelkompott', p: 'vegi', b: 'getreide', z: 30, k: 500,
+    i: [[250, 'quark'], [3, 'eier'], [150, 'mehl'], [200, 'milch'], [1, 'backpulver'], [2, 'zucker'], [4, 'aepfel'], [1, 'zimt'], [20, 'butter']],
+    s: ['Quark, Eier, Mehl, Milch, Backpulver und 1 EL Zucker zu einem dicken Teig verrühren.', 'Äpfel würfeln und mit restlichem Zucker, Zimt und wenig Wasser 10 Minuten weich kochen.', 'Kleine Pfannkuchen in Butter pro Seite 2 Minuten backen.', 'Mit Kompott servieren.'] }
+  ,{ id: 'sauerkraut-wienerli', n: 'Sauerkraut mit Wienerli und Salzkartoffeln', p: 'fleisch', b: 'kartoffel', z: 35, k: 560,
+    i: [[800, 'sauerkraut'], [8, 'wienerli'], [1000, 'kartoffeln'], [1, 'zwiebeln'], [1, 'aepfel'], [1, 'oel'], [1, 'senf']],
+    s: ['Kartoffeln schälen und 20 Minuten kochen.', 'Zwiebel und Apfel im Öl andünsten, Sauerkraut dazugeben und 20 Minuten erwärmen.', 'Wienerli in heissem Wasser 8 Minuten ziehen lassen.', 'Mit Senf servieren.'] }
+  ,{ id: 'hackfleisch-wraps', n: 'Hackfleisch-Tacos mit Salat', p: 'fleisch', b: 'brot', z: 25, k: 640,
+    i: [[8, 'tortillas'], [400, 'hackfleisch'], [1, 'zwiebeln'], [200, 'kidney'], [200, 'mais'], [1, 'salat'], [300, 'tomaten'], [100, 'reibkaese'], [150, 'saurer_halbrahm'], [2, 'paprika'], [1, 'kreuzkuemmel']],
+    s: ['Hackfleisch mit Zwiebel krümelig anbraten, Gewürze, Bohnen und Mais dazugeben und 5 Minuten köcheln.', 'Salat und Tomaten klein schneiden.', 'Tortillas erwärmen.', 'Mit Fleisch, Gemüse, Käse und Sauerrahm füllen.'] }
+  ,{ id: 'gehacktes-hoernli', n: 'Ghackets mit Hörnli und Apfelmus', p: 'fleisch', b: 'pasta', z: 30, k: 690,
+    i: [[400, 'hoernli'], [400, 'hackfleisch'], [1, 'zwiebeln'], [2, 'bouillon'], [1, 'mehl', 'EL'], [2, 'tomatenpuree', 'EL'], [4, 'aepfel'], [1, 'zucker'], [40, 'reibkaese'], [1, 'oel']],
+    s: ['Äpfel schälen, würfeln und mit Zucker und wenig Wasser 10 Minuten zu Mus kochen.', 'Hackfleisch mit Zwiebel im Öl anbraten, Mehl und Tomatenpüree kurz mitrösten.', '3 dl Bouillon angiessen und 15 Minuten köcheln.', 'Hörnli kochen und mit Ghacketem, Käse und Apfelmus servieren.'] }
+  ,{ id: 'schweins-gulasch', n: 'Schweinsgulasch mit Kartoffeln', p: 'fleisch', b: 'kartoffel', z: 70, k: 620,
+    i: [[500, 'schweinsgeschnetzeltes'], [800, 'kartoffeln'], [2, 'zwiebeln'], [2, 'peperoni'], [400, 'tomaten_dose'], [3, 'paprika'], [2, 'bouillon'], [2, 'oel'], [150, 'saurer_halbrahm']],
+    s: ['Fleisch im Öl portionenweise anbraten.', 'Zwiebeln und Peperoni dazugeben, Paprika kurz mitrösten.', 'Tomaten und 4 dl Bouillon dazugeben, zugedeckt 35 Minuten schmoren.', 'Kartoffeln würfeln, dazugeben und weitere 20 Minuten garen. Mit Sauerrahm servieren.'] }
+  ,{ id: 'speck-linsen', n: 'Linsen mit Speck und Karotten', p: 'fleisch', b: 'huelsen', z: 40, k: 520,
+    i: [[300, 'linsen'], [150, 'speck'], [300, 'karotten'], [1, 'zwiebeln'], [2, 'bouillon'], [2, 'essig'], [300, 'brot']],
+    s: ['Speck und Zwiebel andünsten.', 'Karotten würfeln und mitdünsten.', 'Linsen und 8 dl Bouillon dazugeben, 30 Minuten köcheln.', 'Mit Essig abschmecken und mit Brot servieren.'] }
+  ,{ id: 'cervelat-gemuese-pfanne', n: 'Cervelat-Gemüse-Pfanne mit Bratkartoffeln', p: 'fleisch', b: 'kartoffel', z: 35, k: 640,
+    i: [[3, 'cervelat'], [800, 'kartoffeln'], [2, 'peperoni'], [300, 'zucchini'], [1, 'zwiebeln'], [3, 'oel'], [1, 'paprika'], [1, 'salz_pfeffer']],
+    s: ['Kartoffeln in Würfel schneiden und im Öl 20 Minuten braten.', 'Cervelats in Scheiben schneiden, Gemüse würfeln.', 'Beides dazugeben und 8 Minuten mitbraten.', 'Mit Paprika, Salz und Pfeffer würzen.'] }
 ];
