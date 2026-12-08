@@ -11,7 +11,7 @@
   var TALSTATION = /Bergbahnen/; // Haltestelle «Laax GR, Bergbahnen» = Talstation Laax Murschetg
   var WETTER = { name: 'Crap Sogn Gion', hoehe: 2228, lat: 46.8395, lon: 9.2245 };
   var WEBCAMS = [
-    { id: 44, name: 'Crap Sogn Gion Park', start: 0.12, archiv: 'https://storage4.roundshot.com/53a99501edd533.09911744/' },
+    { id: 44, name: 'Crap Sogn Gion Park', start: 0.08, zoom: 1.9, hoch: 0.95, archiv: 'https://storage4.roundshot.com/53a99501edd533.09911744/' },
     { id: 42, name: 'Talstation Flims', start: 0.5, archiv: 'https://storage4.roundshot.com/53a99192aeeba9.80818547/' },
     { id: 2018, name: 'Cassons', start: 0.5, archiv: 'https://storage4.roundshot.com/68cc112a47a582.22074518/' }
   ];
@@ -690,88 +690,193 @@
     95: ['⛈', 'Gewitter'], 96: ['⛈', 'Gewitter mit Hagel'], 99: ['⛈', 'Gewitter mit Hagel']
   };
   function wmo(c) { return WMO[c] || ['❔', 'Unbekannt']; }
+  function istSchneeCode(c) { return c >= 71 && c <= 77 || c === 85 || c === 86; }
   var RICHTUNG = ['N', 'NO', 'O', 'SO', 'S', 'SW', 'W', 'NW'];
   var wetterDaten = null, wetterFehler = '', wetterStand = null;
+  var laaxDaten = null, laaxFehler = '';
   function ladeWetter() {
     var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + WETTER.lat + '&longitude=' + WETTER.lon + '&elevation=' + WETTER.hoehe +
-      '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,cloud_cover,is_day' +
-      '&hourly=temperature_2m,weather_code,precipitation_probability,snow_depth,freezing_level_height,is_day' +
-      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,snowfall_sum,wind_speed_10m_max,sunrise,sunset' +
+      '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day,snowfall' +
+      '&hourly=snowfall,snow_depth,freezing_level_height' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum,wind_speed_10m_max,wind_gusts_10m_max,sunrise,sunset' +
       '&timezone=Europe%2FZurich&forecast_days=6';
     return holeJson(url).then(function (j) {
       if (!j || !j.current) throw new Error('keine Daten');
       wetterDaten = j; wetterFehler = ''; wetterStand = new Date();
     }).catch(function (e) { wetterFehler = 'Wetterdaten gerade nicht erreichbar (' + e.message + ').'; });
   }
+  // LAAX-Livedaten (Snowparks, gemessene Schneehöhe, Schneefall-Prognose),
+  // alle 15 Minuten von einer GitHub-Aktion aus der LAAX-Karte übernommen
+  function ladeLaax() {
+    return holeJson('https://raw.githubusercontent.com/InGameChannel/kuechendisplay/daten/laax.json?t=' + Math.floor(Date.now() / 300000)).then(function (j) {
+      if (!j || !j.stationen) throw new Error('keine Daten');
+      laaxDaten = j; laaxFehler = '';
+    }).catch(function (e) { laaxFehler = 'LAAX-Livedaten gerade nicht erreichbar (' + e.message + ').'; });
+  }
+  function laaxStation(id) {
+    if (!laaxDaten) return null;
+    for (var i = 0; i < laaxDaten.stationen.length; i++) if (laaxDaten.stationen[i].id === id) return laaxDaten.stationen[i];
+    return null;
+  }
   // Open-Meteo liefert Ortszeit ohne Zone ("2026-12-08T14:00")
   function ortsZeit(s) { var m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) : null; }
+  function rund(x) { return x === null || x === undefined ? '–' : String(Math.round(x)); }
+  function tagName(d, n) { return n === 0 ? 'Heute' : (n === 1 ? 'Morgen' : TAGE[d.getDay()].slice(0, 2) + ', ' + d.getDate() + '.'); }
+
+  // Schneefall der nächsten 48 Stunden: Summe, Beginn, Höchstwert
+  function schneefallBald() {
+    var jetzt = new Date(), stunden = null, start = null;
+    if (laaxDaten && laaxDaten.prognose && laaxDaten.prognose.stunden && laaxDaten.prognose.stunden.length) {
+      stunden = laaxDaten.prognose.stunden;
+      var heute = new Date(jetzt.getFullYear(), jetzt.getMonth(), jetzt.getDate());
+      var erster = laaxDaten.prognose.tage && laaxDaten.prognose.tage[0] ? laaxDaten.prognose.tage[0].datum : '';
+      var m = /^(\d+)-(\d+)-(\d+)/.exec(erster);
+      if (m) heute = new Date(+m[1], +m[2] - 1, +m[3]);
+      start = Math.floor((jetzt.getTime() - heute.getTime()) / 3600000);
+      return auswerten(stunden, start, heute);
+    }
+    if (wetterDaten && wetterDaten.hourly && wetterDaten.hourly.snowfall) {
+      var h = wetterDaten.hourly, i0 = 0;
+      for (var i = 0; i < h.time.length; i++) { var t = ortsZeit(h.time[i]); if (t && t.getTime() <= jetzt.getTime()) i0 = i; }
+      return auswerten(h.snowfall, i0, ortsZeit(h.time[0]));
+    }
+    return null;
+    function auswerten(werte, ab, nullUhr) {
+      var summe = 0, beginn = null, jetztSchnee = (werte[ab] || 0) >= 0.1;
+      for (var k = ab; k < Math.min(werte.length, ab + 48); k++) {
+        var w = werte[k] || 0;
+        summe += w;
+        if (beginn === null && w >= 0.2) beginn = new Date(nullUhr.getTime() + k * 3600000);
+      }
+      return { summe: summe, beginn: beginn, jetzt: jetztSchnee };
+    }
+  }
+
   function zeichneWetter() {
     var v = $('ansicht-wetter');
     leeren(v);
-    v.appendChild(el('h1', { text: '⛰ Wetter ' + WETTER.name + ' · ' + WETTER.hoehe + ' m' }));
-    if (wetterFehler) v.appendChild(el('div', { cls: 'fehler', text: wetterFehler }));
-    if (!wetterDaten) { v.appendChild(el('div', { cls: 'leise', text: 'Lade Wetter …' })); return; }
-    var c = wetterDaten.current, h = wetterDaten.hourly, d = wetterDaten.daily;
-    var w = wmo(c.weather_code);
-    var sym = (!c.is_day && (c.weather_code === 0 || c.weather_code === 1)) ? '🌙' : w[0];
-    // aktueller Stundenindex
-    var jetzt = Date.now(), idx = 0;
-    for (var i = 0; i < h.time.length; i++) { var t = ortsZeit(h.time[i]); if (t && t.getTime() <= jetzt) idx = i; }
-    var schnee = h.snow_depth && h.snow_depth[idx] !== null && h.snow_depth[idx] !== undefined ? Math.round(h.snow_depth[idx] * 100) : null;
-    var nullgrad = h.freezing_level_height ? h.freezing_level_height[idx] : null;
-    v.appendChild(el('div', { cls: 'karte' }, [
-      el('div', { cls: 'wetter-jetzt' }, [
-        el('div', { cls: 'wetter-sym', text: sym }),
-        el('div', null, [el('div', { cls: 'wetter-temp', text: Math.round(c.temperature_2m) + '°' }),
-          el('div', { style: 'font-size:22px;margin-top:6px', text: w[1] }),
-          el('div', { cls: 'leise', text: 'Gefühlt ' + Math.round(c.apparent_temperature) + '° · Stand ' + (wetterStand ? hhmm(wetterStand) : '') })])
-      ]),
-      el('div', { cls: 'werte' }, [
-        wert('Wind', Math.round(c.wind_speed_10m) + ' km/h ' + RICHTUNG[Math.round(c.wind_direction_10m / 45) % 8]),
-        wert('Böen', Math.round(c.wind_gusts_10m) + ' km/h'),
-        wert('Luftfeuchte', c.relative_humidity_2m + ' %'),
-        wert('Bewölkung', c.cloud_cover + ' %'),
-        schnee !== null ? wert('Schneehöhe (Modell)', schnee + ' cm') : null,
-        nullgrad !== null && nullgrad !== undefined ? wert('Nullgradgrenze', Math.round(nullgrad / 50) * 50 + ' m') : null,
-        d.sunrise ? wert('Sonne', hhmm(ortsZeit(d.sunrise[0])) + ' – ' + hhmm(ortsZeit(d.sunset[0]))) : null
-      ])
+    v.appendChild(el('h1', { text: '⛰ ' + WETTER.name + ' · ' + WETTER.hoehe + ' m' }));
+    if (wetterFehler && !wetterDaten) v.appendChild(el('div', { cls: 'fehler', text: wetterFehler }));
+    // Fehlen die LAAX-Daten, zeigt die Seite Modellwerte (kein Fehlerkasten)
+    if (!wetterDaten && !laaxDaten) { v.appendChild(el('div', { cls: 'leise', text: 'Lade Wetter …' })); return; }
+    var c = wetterDaten ? wetterDaten.current : null, h = wetterDaten ? wetterDaten.hourly : null, d = wetterDaten ? wetterDaten.daily : null;
+
+    // 1) Schneehöhe – gross
+    var csg = laaxStation('crap-sogn-gion');
+    var schnee = csg && csg.schnee !== null ? csg.schnee : null, schneeText = 'gemessen' + (csg && csg.ort ? ' (' + csg.ort + ')' : '') + ' · LAAX/SLF';
+    if (schnee === null && h && h.snow_depth) {
+      var idx = 0, jetzt = Date.now();
+      for (var i = 0; i < h.time.length; i++) { var t = ortsZeit(h.time[i]); if (t && t.getTime() <= jetzt) idx = i; }
+      if (h.snow_depth[idx] !== null && h.snow_depth[idx] !== undefined) { schnee = Math.round(h.snow_depth[idx] * 100); schneeText = 'Modellwert (keine Messung verfügbar)'; }
+    }
+    var trend = '';
+    if (csg && csg.verlauf && csg.verlauf.length > 1 && csg.verlauf[0].schnee !== null) {
+      var diff = schnee - csg.verlauf[0].schnee;
+      trend = (diff > 0 ? '+' : '') + diff + ' cm seit ' + csg.verlauf[0].tag.slice(8, 10) + '.' + csg.verlauf[0].tag.slice(5, 7) + '.';
+    }
+    var andere = [];
+    ['vorab', 'plaun', 'laax'].forEach(function (id) {
+      var st = laaxStation(id);
+      if (st && st.schnee !== null) andere.push(el('div', { cls: 'wert' }, [el('small', { text: st.name + (st.hoehe ? ' · ' + st.hoehe + ' m' : '') }), el('b', { text: st.schnee + ' cm' })]));
+    });
+    v.appendChild(el('div', { cls: 'karte schnee-karte' }, [
+      el('div', { cls: 'schnee-titel', text: '❄️ Schneehöhe Crap Sogn Gion' }),
+      el('div', { cls: 'schnee-zahl' }, [schnee !== null ? String(schnee) : '–', el('span', { text: ' cm' })]),
+      el('div', { cls: 'leise', text: schneeText + (csg && csg.neu24h ? ' · Neuschnee 24 h: ' + csg.neu24h + ' cm' : '') + (trend ? ' · ' + trend : '') }),
+      andere.length ? el('div', { cls: 'werte' }, andere) : null
     ]));
-    v.appendChild(el('h2', { text: 'Nächste Stunden' }));
-    var st = el('div', { cls: 'stunden' });
-    for (var k = idx + 1; k < Math.min(idx + 25, h.time.length); k++) {
-      var zt = ortsZeit(h.time[k]);
-      st.appendChild(el('div', { cls: 'stunde' }, [
-        el('div', { cls: 'leise', text: zwei(zt.getHours()) + ' Uhr' }),
-        el('span', { cls: 's', text: (h.is_day && !h.is_day[k] && h.weather_code[k] <= 1) ? '🌙' : wmo(h.weather_code[k])[0] }),
-        el('b', { text: Math.round(h.temperature_2m[k]) + '°' }),
-        h.precipitation_probability && h.precipitation_probability[k] ? el('div', { cls: 'leise', text: '💧' + h.precipitation_probability[k] + '%' }) : null
+
+    // 2) Schneefall – deutlich hervorgehoben
+    var sb = schneefallBald();
+    if (sb && (sb.jetzt || sb.summe >= 1)) {
+      var wann = sb.jetzt ? 'Es schneit gerade!' : 'Schneefall ab ' + (sb.beginn ? tagName(sb.beginn, Math.round((new Date(sb.beginn.getFullYear(), sb.beginn.getMonth(), sb.beginn.getDate()) - new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) / 86400000)) + ' ' + zwei(sb.beginn.getHours()) + ' Uhr' : 'bald');
+      v.appendChild(el('div', { cls: 'karte schneefall-banner' }, [
+        el('div', { cls: 'sf-sym', text: '🌨' }),
+        el('div', { cls: 'wachsen' }, [el('div', { cls: 'sf-titel', text: wann }),
+          el('div', { cls: 'sf-menge', text: 'ca. ' + Math.round(sb.summe) + ' cm Neuschnee in den nächsten 48 Stunden' })])
+      ]));
+    } else if (sb) {
+      v.appendChild(el('div', { cls: 'karte leise', text: '☀️ Kein nennenswerter Schneefall in den nächsten 48 Stunden.' }));
+    }
+
+    // 3) Jetzt: Temperatur, Wind (wichtig), Nullgradgrenze, Sonne
+    if (c) {
+      var w = wmo(c.weather_code);
+      var sym = (!c.is_day && c.weather_code <= 1) ? '🌙' : w[0];
+      var nullgrad = null;
+      if (h && h.freezing_level_height) {
+        var j0 = 0;
+        for (var k = 0; k < h.time.length; k++) { var tk = ortsZeit(h.time[k]); if (tk && tk.getTime() <= Date.now()) j0 = k; }
+        nullgrad = h.freezing_level_height[j0];
+      }
+      var windStark = c.wind_gusts_10m >= 60;
+      v.appendChild(el('div', { cls: 'karte' }, [
+        el('div', { cls: 'wetter-jetzt' }, [
+          el('div', { cls: 'wetter-sym', text: sym }),
+          el('div', { cls: 'wachsen' }, [el('div', { cls: 'wetter-temp', text: Math.round(c.temperature_2m) + '°' }),
+            el('div', { style: 'font-size:20px;margin-top:4px', text: w[1] + ' · gefühlt ' + Math.round(c.apparent_temperature) + '°' })]),
+          el('div', { cls: 'wind-gross' + (windStark ? ' stark' : '') }, [
+            el('small', { text: '💨 Wind' }),
+            el('b', { text: Math.round(c.wind_speed_10m) + ' km/h' }),
+            el('div', { text: RICHTUNG[Math.round(c.wind_direction_10m / 45) % 8] + ' · Böen ' + Math.round(c.wind_gusts_10m) + ' km/h' })
+          ])
+        ]),
+        el('div', { cls: 'werte' }, [
+          nullgrad !== null && nullgrad !== undefined ? wert('Nullgradgrenze', Math.round(nullgrad / 50) * 50 + ' m') : null,
+          d && d.sunrise ? wert('☀️ Sonne', hhmm(ortsZeit(d.sunrise[0])) + ' – ' + hhmm(ortsZeit(d.sunset[0]))) : null,
+          d ? wert('Wind heute max.', rund(d.wind_speed_10m_max[0]) + ' km/h, Böen ' + rund(d.wind_gusts_10m_max[0])) : null
+        ])
       ]));
     }
-    v.appendChild(st);
-    v.appendChild(el('h2', { text: 'Die nächsten Tage' }));
-    var tage = el('div', { cls: 'karte', style: 'padding:4px 14px' });
-    for (var n = 0; n < d.time.length; n++) {
-      var dt = ortsZeit(d.time[n] + 'T12:00');
-      var extra = [];
-      if (d.snowfall_sum[n] >= 0.5) extra.push('❄️ ' + Math.round(d.snowfall_sum[n]) + ' cm Neuschnee');
-      else if (d.precipitation_sum[n] >= 0.5) extra.push('💧 ' + Math.round(d.precipitation_sum[n]) + ' mm');
-      extra.push('Wind bis ' + Math.round(d.wind_speed_10m_max[n]) + ' km/h');
-      tage.appendChild(el('div', { cls: 'tag' }, [
-        el('div', { cls: 'name', text: n === 0 ? 'Heute' : (n === 1 ? 'Morgen' : TAGE[dt.getDay()].slice(0, 2) + ', ' + dt.getDate() + '.') }),
-        el('div', { cls: 's', text: wmo(d.weather_code[n])[0] }),
-        el('div', { cls: 'mm', text: wmo(d.weather_code[n])[1] + ' · ' + extra.join(' · ') }),
-        el('div', { cls: 't' }, [el('span', { cls: 'min', text: Math.round(d.temperature_2m_min[n]) + '°' }), el('b', { text: Math.round(d.temperature_2m_max[n]) + '°' })])
-      ]));
+
+    // 4) Snowparks
+    if (laaxDaten && laaxDaten.parks) {
+      var parkBox = el('div', { cls: 'karte' }, [
+        el('div', { cls: 'zeile' }, [el('h2', { cls: 'wachsen', style: 'margin:2px 0 8px', text: '🏂 Snowparks: ' + (laaxDaten.parksOffen !== null ? laaxDaten.parksOffen : '?') + ' von ' + (laaxDaten.parksTotal || laaxDaten.parks.length) + ' offen' }),
+          el('div', { cls: 'leise', text: 'Lifte ' + rund(laaxDaten.lifteOffen) + '/' + rund(laaxDaten.lifteTotal) + ' · Pisten ' + rund(laaxDaten.pistenOffen) + '/' + rund(laaxDaten.pistenTotal) })])
+      ]);
+      var pl = el('div', { cls: 'parks' });
+      laaxDaten.parks.forEach(function (p) {
+        var cls = p.status === 'open' ? 'offen' : (p.status === 'soon' || p.status === 'preparing' || p.status === 'scheduled' ? 'bald' : 'zu');
+        var txt = cls === 'offen' ? 'Offen' : (cls === 'bald' ? (p.info || 'Öffnet bald') : 'Geschlossen');
+        pl.appendChild(el('div', { cls: 'park ' + cls }, [el('span', { cls: 'punkt' }), el('span', { cls: 'wachsen', text: p.name }), el('small', { text: txt })]));
+      });
+      parkBox.appendChild(pl);
+      var stand = laaxDaten.stand ? new Date(laaxDaten.stand) : null;
+      parkBox.appendChild(el('div', { cls: 'leise', style: 'margin-top:8px', text: 'Live-Status von LAAX' + (stand && !isNaN(stand) ? ' · Stand ' + hhmm(stand) : '') }));
+      v.appendChild(parkBox);
     }
-    v.appendChild(tage);
-    v.appendChild(el('div', { cls: 'leise', style: 'margin-top:10px', text: 'Wetterdaten: Open-Meteo (u. a. MeteoSchweiz-Modelle), berechnet für ' + WETTER.hoehe + ' m ü. M.' }));
+
+    // 5) Die nächsten Tage – Schnee hervorgehoben
+    if (d || (laaxDaten && laaxDaten.prognose && laaxDaten.prognose.tage)) {
+      v.appendChild(el('h2', { text: 'Die nächsten Tage' }));
+      var tage = el('div', { cls: 'karte', style: 'padding:4px 14px' });
+      var lt = laaxDaten && laaxDaten.prognose && laaxDaten.prognose.tage ? laaxDaten.prognose.tage : [];
+      var anzahl = d ? d.time.length : lt.length;
+      for (var n = 0; n < anzahl; n++) {
+        var dt = d ? ortsZeit(d.time[n] + 'T12:00') : ortsZeit(lt[n].datum + 'T12:00');
+        var cm = lt[n] && lt[n].schnee !== null ? lt[n].schnee : (d ? d.snowfall_sum[n] : 0);
+        var code = d ? d.weather_code[n] : (cm >= 1 ? 73 : 2);
+        tage.appendChild(el('div', { cls: 'tag' + (cm >= 1 ? ' schneetag' : '') }, [
+          el('div', { cls: 'name', text: tagName(dt, n) }),
+          el('div', { cls: 's', text: wmo(code)[0] }),
+          el('div', { cls: 'mm' }, [cm >= 1 ? el('span', { cls: 'schnee-cm', text: '❄️ ' + Math.round(cm) + ' cm' }) : (d ? wmo(code)[1] : ''),
+            d ? el('span', { cls: 'leise', text: ' · Wind bis ' + rund(d.wind_speed_10m_max[n]) + ' km/h' }) : null]),
+          d ? el('div', { cls: 't' }, [el('span', { cls: 'min', text: rund(d.temperature_2m_min[n]) + '°' }), el('b', { text: rund(d.temperature_2m_max[n]) + '°' })]) : null
+        ]));
+      }
+      v.appendChild(tage);
+    }
+    v.appendChild(el('div', { cls: 'leise', style: 'margin-top:10px', text: 'Schneehöhe, Parks und Schneeprognose: LAAX (infosnow, SLF, MeteoNews). Wetter und Wind: Open-Meteo (u. a. MeteoSchweiz-Modelle).' }));
   }
   function wert(titel, inhalt) { return el('div', { cls: 'wert' }, [el('small', { text: titel }), el('b', { text: inhalt })]); }
   function wetterKurzinfo() {
     var b = $('info-wetter');
-    if (!wetterDaten) { b.textContent = ''; return; }
-    var c = wetterDaten.current;
-    b.textContent = wmo(c.weather_code)[0] + ' ' + Math.round(c.temperature_2m) + '° Crap Sogn Gion';
+    var csg = laaxStation('crap-sogn-gion');
+    var teile = [];
+    if (csg && csg.schnee !== null) teile.push('❄️ ' + csg.schnee + ' cm');
+    if (wetterDaten) teile.push((teile.length ? '' : wmo(wetterDaten.current.weather_code)[0] + ' ') + Math.round(wetterDaten.current.temperature_2m) + '°');
+    b.textContent = teile.length ? teile.join(' · ') + ' Crap Sogn Gion' : '';
   }
 
   /* ---------- Webcam ---------- */
@@ -805,6 +910,10 @@
     img.addEventListener('load', function () {
       camGeladen = new Date();
       fuss.textContent = cam.name + (camMittag ? ' · Bild von ' + mittagsBild(cam).text : '') + ' · Panorama mit dem Finger verschieben · geladen ' + hhmm(camGeladen) + ' · aktualisiert alle 5 Minuten · Bild: LAAX / Roundshot';
+      // Ausschnitt: vergrössert und nach unten verschoben (Park/Pisten statt Berge)
+      var zoom = cam.zoom || 1, hb = rahmen.clientHeight;
+      img.style.height = Math.round(hb * zoom) + 'px';
+      img.style.marginTop = -Math.round(hb * (zoom - 1) * (cam.hoch === undefined ? 0.5 : cam.hoch)) + 'px';
       if (!img._positioniert) { rahmen.scrollLeft = Math.max(0, img.offsetWidth * cam.start - rahmen.clientWidth * 0.1); img._positioniert = true; }
     });
     img.addEventListener('error', function () { fuss.textContent = 'Webcam-Bild gerade nicht erreichbar.'; });
@@ -1020,9 +1129,9 @@
       letzterBus = jetzt;
       ladeBus().then(function () { busKurzinfo(); if (aktiverTab === 'bus') zeichneBus(); });
     }
-    if (jetzt - letztesWetter > 15 * 60000) {
+    if (jetzt - letztesWetter > 10 * 60000) {
       letztesWetter = jetzt;
-      ladeWetter().then(function () { wetterKurzinfo(); if (aktiverTab === 'wetter') zeichneWetter(); });
+      Promise.all([ladeWetter(), ladeLaax()]).then(function () { wetterKurzinfo(); if (aktiverTab === 'wetter') zeichneWetter(); });
     }
     var m = new Date().getMinutes();
     if (m !== letzteMinute) {

@@ -249,3 +249,30 @@ h2 { font-size: 22px; margin: 22px 0 10px; }
 .alarm-sym { font-size: 110px; }
 #alarm-text { font-size: 36px; font-weight: 600; margin: 10px 0 30px; }
 #alarm-stopp { font-size: 30px; padding: 20px 70px; border-radius: 40px; background: #fff; color: #7a2b00; font-weight: 700; }
+
+/* Wetter: Schneehöhe gross, Schneefall hervorgehoben, Wind, Parks */
+.schnee-karte { text-align: left; background: rgba(120, 180, 255, 0.16); border-color: rgba(170, 210, 255, 0.4); }
+.schnee-titel { font-size: 18px; font-weight: 600; color: #cfe4ff; }
+.schnee-zahl { font-size: 110px; font-weight: 200; line-height: 1.05; letter-spacing: -2px; }
+.schnee-zahl span { font-size: 40px; font-weight: 300; letter-spacing: 0; color: #cfe4ff; }
+.schneefall-banner { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  background: rgba(150, 200, 255, 0.3); background-image: linear-gradient(135deg, rgba(190, 225, 255, 0.4), rgba(100, 160, 255, 0.2));
+  border-color: rgba(210, 235, 255, 0.6); }
+.sf-sym { font-size: 64px; margin-right: 16px; }
+.sf-titel { font-size: 26px; font-weight: 700; }
+.sf-menge { font-size: 20px; margin-top: 4px; color: #e6f2ff; }
+.wind-gross { -webkit-flex: 0 0 auto; flex: 0 0 auto; text-align: right; padding: 10px 14px; border-radius: 18px; background: rgba(255, 255, 255, 0.1); }
+.wind-gross small { display: block; font-size: 15px; color: rgba(225, 232, 250, 0.75); }
+.wind-gross b { display: block; font-size: 40px; font-weight: 300; line-height: 1.1; }
+.wind-gross div { font-size: 16px; }
+.wind-gross.stark { background: rgba(255, 150, 40, 0.3); }
+.parks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); grid-gap: 8px; }
+.park { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgba(255, 255, 255, 0.07); font-size: 17px; }
+.park small { margin-left: 8px; font-size: 14px; color: rgba(225, 232, 250, 0.7); }
+.park .punkt { -webkit-flex: 0 0 14px; flex: 0 0 14px; width: 14px; height: 14px; border-radius: 7px; margin-right: 10px; background: #ff5a64; }
+.park.offen { background: rgba(60, 200, 110, 0.2); }
+.park.offen .punkt { background: #34c759; box-shadow: 0 0 8px rgba(52, 199, 89, 0.8); }
+.park.offen small { color: #b9f0c9; font-weight: 600; }
+.park.bald .punkt { background: #ffb340; }
+.tag.schneetag { background: rgba(150, 200, 255, 0.14); margin: 0 -14px; padding-left: 18px; padding-right: 18px; }
+.schnee-cm { font-size: 22px; font-weight: 700; color: #dff0ff; }
