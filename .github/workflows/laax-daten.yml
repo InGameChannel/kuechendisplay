@@ -1,0 +1,29 @@
+# Holt alle 15 Minuten die öffentlichen LAAX-Livedaten (Snowparks, Schneehöhe,
+# Schneefall-Prognose) und legt sie als laax.json in den Branch "daten".
+# Die App liest sie von raw.githubusercontent.com. Kein Geheimnis, nur lesend.
+name: LAAX-Daten aktualisieren
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: laax-daten
+  cancel-in-progress: true
+jobs:
+  daten:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Daten holen
+        run: python3 -I scripts/laax_daten.py /tmp/laax.json
+      - name: In Branch "daten" ablegen (immer nur ein Commit, kein Verlauf)
+        run: |
+          mkdir /tmp/ausgabe && cd /tmp/ausgabe
+          git init -q -b daten
+          cp /tmp/laax.json laax.json
+          git add laax.json
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "LAAX-Daten $(date -u +%FT%TZ)"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" daten
